@@ -478,11 +478,6 @@ Online chess rooms now keep two seats: a third person with the code is told the 
 
 **2026-12-03 — fixtures job fixed.** The twice-daily "Sync fixtures and results" job on GitHub was failing because `requirements.txt` was empty, so numpy was missing. It now lists the five packages the script needs. A second problem was waiting behind it: the publish step refused to pull because the refreshed results files were unsaved changes, so it now sets them aside first (`--autostash`). Tested in a clean copy with nothing written to the database: the script forecast 12 fixtures, and the pull works with the new flag and fails without it.
 
-### 2026-12-03 - Fixed the fixtures job that had never run
-- The twice-daily "Sync fixtures and results" job failed on every run since 17 November: `requirements.txt` was empty, so nothing was installed. It now lists numpy, pandas, scipy, scikit-learn and requests.
-- A second problem was waiting behind it: the results files changed by the script stopped `git pull --rebase`, so the pull now uses `--autostash`.
-- Until this ran, the weekly tournament's forecasts stopped at 23 November. Tested on a clean copy (dry run, 12 fixtures forecast). The database write was not tested.
-
 ### What is in the box
 
 - **Models:** a Premier League blend (random forest plus Poisson goal model) with Elo, form, expected goals, squad value and managers (50.8% on 760 held-out matches, 52.6% with the market's odds added), and a five-league pooled model on results-only features (52.6% over 16,111 walk-forward matches).

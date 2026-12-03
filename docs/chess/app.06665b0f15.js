@@ -2403,7 +2403,7 @@ function cpMatchTile(m, label, win) {
 const CP_EVENTS = {
   open: [
     { v: "tc", name: "Total Chess Tour Pilot", where: "Budapest", when: "10–20 Nov 2026", badge: ["done", "Finished"], faces: ["firouzja", "giri", "caruana"], win: "firouzja" },
-    { v: "wcc", name: "World Championship", where: "Geneva", when: "24 Nov – 11 Dec 2026", badge: ["soon", "Starts 24 Nov"], faces: ["gukesh", "sindarov"], vs: true },
+    { v: "wcc", name: "World Championship", where: "Geneva", when: "24 Nov – 11 Dec 2026", badge: Date.now() < Date.UTC(2026, 10, 24) ? ["soon", "Starts 24 Nov"] : Date.now() < Date.UTC(2026, 11, 12) ? ["soon", "On now"] : ["done", "Finished"], faces: ["gukesh", "sindarov"], vs: true },
     { v: "cho", name: "Reigning champions", where: "Classical, rapid, blitz, freestyle", when: "As of Nov 2026", badge: ["info", "Titles"], faces: ["gukesh", "carlsen", "firouzja"] },
   ],
   women: [
@@ -3537,13 +3537,14 @@ setTimeout(cwDeep, 900); addEventListener("hashchange", cwDeep);
 const WH = { tour: "qfkdt8mn", d: null, games: {}, tab: "live", at: 0, cd: null };
 const whWho = (n) => (/gukesh/i.test(n || "") ? "g" : /sindarov/i.test(n || "") ? "s" : "");
 function whOpening(sans) { const bm = bookMap(); let name = "", k0 = 0; for (let k = 1; k <= Math.min(sans.length, 30); k++) { const n = bm.get(sans.slice(0, k).join(" ")); if (n) { name = n; k0 = k; } } return { name, k: k0 }; }
+/* The match in one request. One request per game made Lichess answer 429 for some, and the score was then added up from the rest. */
 async function whFetch(force) {
   if (!force && WH.d && Date.now() - WH.at < 12000) return;
-  WH.d = await liJson(`${LI}/${WH.tour}`); WH.at = Date.now(); const now = Date.now();
-  await Promise.all(WH.d.rounds.filter((r) => r.ongoing || r.finished || r.startsAt <= now).map(async (r) => {
-    const have = WH.games[r.id]; if (have && r.finished && have.fin) return;
-    try { const txt = await (await fetch(`${LI}/round/${r.id}.pgn`)).text(), gs = txt.split(/\n\n(?=\[Event )/).map((x) => x.trim()).filter(Boolean).map(liParse); WH.games[r.id] = { g: gs[0] || null, fin: !!r.finished }; } catch (e) { /* keep what we had */ }
-  }));
+  const get = async (u, o) => { for (let k = 0; ; k++) { const r = await fetch(u, o); if (r.ok) return r; if (r.status !== 429 || k === 2) throw new Error("http " + r.status); await new Promise((f) => setTimeout(f, 4000 * (k + 1))); } };
+  const d = await (await get(`${LI}/${WH.tour}`, { headers: { Accept: "application/json" } })).json(), txt = await (await get(`${LI}/${WH.tour}.pgn`)).text(), games = {};
+  txt.split(/\n\n(?=\[Event )/).map((x) => x.trim()).filter(Boolean).forEach((x) => { const m = x.match(/\[BroadcastURL "[^"]*\/([A-Za-z0-9]{8})"\]/), r = m && d.rounds.find((y) => y.id === m[1]); if (r && (r.finished || r.ongoing || r.startsAt <= Date.now())) games[r.id] = { g: liParse(x), fin: !!r.finished }; });
+  if (d.rounds.some((r) => r.finished && !(games[r.id] && games[r.id].g && games[r.id].g.h.Result && games[r.id].g.h.Result !== "*"))) throw new Error("a finished game is missing");
+  WH.d = d; WH.games = games; WH.at = Date.now();
 }
 function whInfo() {
   const rounds = (WH.d ? WH.d.rounds : []).map((r, i) => { const G = (WH.games[r.id] || {}).g, h = G ? G.h : null, sans = G ? G.mv.map((m) => m.san) : [], res = h && h.Result && h.Result !== "*" ? h.Result : "";

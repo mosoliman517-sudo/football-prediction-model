@@ -482,6 +482,8 @@ Online chess rooms now keep two seats: a third person with the code is told the 
 
 **2026-12-03 (later) — testing the automatic updates found three faults.** The first cloud chess run published empty rankings (FIDE does not answer GitHub's machines; live for about 12 minutes, put back). The database now fetches the FIDE lists (`online/schema_v18.sql`). The men's rapid and blitz rankings had been the classical list since they were added, because FIDE names them `men_rapid` and `men_blitz`; corrected. A results file with half its rows missing passed the check; it is now refused, and `tools/publish.sh` refuses any data file that lost a fifth of its size. Notes for running everything: `AUTOMATION.md`.
 
+**2026-12-03 (night).** The chess World Championship score could be wrong (1.5 to 3.5 shown, really 3 to 5): one request per game made Lichess refuse some and the score was added up from the rest. It now uses one request and shows nothing if a game is missing. The championship badge follows the date. The player facts source (Transfermarkt open dataset) last changed on 5 September, so the status page now says so; a failed download of it now fails the job. Found with the sister site's session.
+
 ### What is in the box
 
 - **Models:** a Premier League blend (random forest plus Poisson goal model) with Elo, form, expected goals, squad value and managers (50.8% on 760 held-out matches, 52.6% with the market's odds added), and a five-league pooled model on results-only features (52.6% over 16,111 walk-forward matches).

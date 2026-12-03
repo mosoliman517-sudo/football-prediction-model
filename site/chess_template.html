@@ -2325,7 +2325,7 @@ function cpMatchTile(m, label, win) {
 const CP_EVENTS = {
   open: [
     { v: "tc", name: "Total Chess Tour Pilot", where: "Budapest", when: "10–20 Nov 2026", badge: ["done", "Finished"], faces: ["firouzja", "giri", "caruana"], win: "firouzja" },
-    { v: "wcc", name: "World Championship", where: "Geneva", when: "24 Nov – 11 Dec 2026", badge: ["soon", "Starts 24 Nov"], faces: ["gukesh", "sindarov"], vs: true },
+    { v: "wcc", name: "World Championship", where: "Geneva", when: "24 Nov – 11 Dec 2026", badge: Date.now() < Date.UTC(2026, 10, 24) ? ["soon", "Starts 24 Nov"] : Date.now() < Date.UTC(2026, 11, 12) ? ["soon", "On now"] : ["done", "Finished"], faces: ["gukesh", "sindarov"], vs: true },
     { v: "cho", name: "Reigning champions", where: "Classical, rapid, blitz, freestyle", when: "As of Nov 2026", badge: ["info", "Titles"], faces: ["gukesh", "carlsen", "firouzja"] },
   ],
   women: [

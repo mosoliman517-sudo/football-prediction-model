@@ -15,6 +15,6 @@ for y in range(2002, now + 1):
         r = requests.get(url, timeout=180, allow_redirects=True)
         if r.status_code == 404 and y == now and t.month == 10: print("not published yet:", name); continue   # opening days of a season
         r.raise_for_status()
-        if not r.content[:400].decode("utf-8", "ignore").count("game_id"): raise SystemExit(f"{name}: does not look like the expected file")
+        if not r.content.split(b"\n", 1)[0].count(b"game_id"): raise SystemExit(f"{name}: does not look like the expected file")
         open(p, "wb").write(r.content)
 print("seasons to", now)

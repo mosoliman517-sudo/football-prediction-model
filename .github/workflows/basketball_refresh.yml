@@ -35,3 +35,7 @@ jobs:
           python3 src/96_refresh_status.py basketball "results=$(python3 src/99_check_nba.py | tail -1)"
       - run: |
           tools/publish.sh "Basketball refresh: newest games" 02_processed_data/nba_data.json 02_processed_data/nba_model.json 02_processed_data/nba_xi.json 02_processed_data/nba_perf.json docs/basketball docs/data/status
+      - name: Leave the unfinished season out of the cache (it would look complete next year)
+        if: always()
+        run: |
+          rm -f 01_data_nba/*_$(date -u -d '+3 months' +%Y).csv

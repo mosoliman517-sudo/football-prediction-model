@@ -2,9 +2,9 @@
 
 Nothing here needs Claude or any computer. Cost: free plans only. Health: https://moballknowledge.vercel.app/status/
 
-- **Football results, tables, title race, model:** `football_refresh.yml`, daily 07:20 UTC, football-data.co.uk. Check: `src/97`.
-- **Fixtures, forecasts, scores:** `sync_fixtures.yml`, 06:30 and 22:30 UTC, writes `docs/football/weekly.json`.
-- **Player facts:** `refresh_facts.yml`, Monday 04:00 UTC, Transfermarkt open dataset; rebuilds the football page.
+- **Football results, tables, title race, model:** `football_refresh.yml`, daily 07:20 UTC, football-data.co.uk. Check: `src/97`. Goal scorers from ESPN (`src/54`); if ESPN is down the rest still runs.
+- **Fixtures, forecasts, scores:** `sync_fixtures.yml`, 06:30 and 22:30 UTC, writes `docs/football/weekly.json` (football-data + ESPN, 14 days ahead) and the Champions League page data `docs/football/ucl.json` (`src/55`, ESPN).
+- **Player facts:** `refresh_facts.yml`, Monday 04:00 UTC, Transfermarkt open dataset (paused by its makers since July 2026, so market values stay at June 2026), then club moves from Wikidata (`src/45`) and ESPN squads (`src/49`); rebuilds the football page.
 - **Photos:** `weekly_refresh.yml`, Monday 05:00 UTC.
 - **Basketball:** `basketball_refresh.yml`, every second day 13:40 UTC, sportsdataverse. Check: `src/99`.
 - **Chess rankings and tournaments:** `chess_monthly.yml`, the 3rd, 06:00 UTC, FIDE and Lichess. FIDE does not answer GitHub, so the database fetches the six lists (`fetch-fide`, 1st to 5th, 03:20 UTC, `online/schema_v18.sql`). New entrants to the lists start with no rating history; running `src/79` on a computer fills it in.

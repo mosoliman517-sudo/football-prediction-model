@@ -177,10 +177,17 @@ def main():
         espn = json.load(open("02_processed_data/transfer_fixes_espn.json", encoding="utf-8"))
     except FileNotFoundError:
         espn = {}
+    for k, f in auto.items():                           # a Wikidata move newer than the last time ESPN listed the player wins
+        if f.get("since") and (espn.get(k) or {}).get("seen") and f["since"] > espn[k]["seen"]:
+            espn.pop(k)
     ov = {**auto, **espn, **ov}
+    count = {}
+    for q in players:
+        count[q["n"]] = count.get(q["n"], 0) + 1
+    fix_of = lambda q: ov.get(str(q["id"])) or (ov.get(q["n"]) if count[q["n"]] == 1 else None)   # two players with one name: only a fix for that player's id counts
     cl = pd.read_csv("01_data_market_value/clubs.csv").set_index("club_id")
     for q in players:
-        o = ov.get(q["n"])
+        o = fix_of(q)
         if o:
             if o.get("club_id") is not None:
                 q["club"] = cl.loc[o["club_id"], "name"]; q["comp"] = cl.loc[o["club_id"], "domestic_competition_id"] if cl.loc[o["club_id"], "domestic_competition_id"] in BIG else "OTH"
@@ -190,7 +197,7 @@ def main():
                 q["hist"].append(q["club"])
             if o.get("since"):
                 q["mv"] = o["since"][:7]
-    print("transfer fixes applied:", sum(1 for q in players if ov.get(q["n"])))
+    print("transfer fixes applied:", sum(1 for q in players if fix_of(q)))
     try:                                                # facts rebuilt from real matches (src/47_build_match_facts.py) replace the guesses made from squads and transfer dates above
         mf = json.load(open("02_processed_data/match_facts.json", encoding="utf-8"))
     except FileNotFoundError:
@@ -287,7 +294,7 @@ def main():
                 cr.append([ours, y0, y1])
         q["cr"] = cr
     for q in players:                                   # manual corrections (src/quiz_overrides.json) also close the old stint and open the new one
-        o = ov.get(q["n"])
+        o = fix_of(q)
         if not o:
             continue
         new = by_id.get(int(o["club_id"])) if o.get("club_id") is not None else None

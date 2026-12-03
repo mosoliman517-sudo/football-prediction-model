@@ -37,6 +37,8 @@ jobs:
           python3 src/34_build_quiz_data.py
           python3 src/45_fix_stale_transfers.py
           python3 src/34_build_quiz_data.py
+          python3 src/49_espn_current_clubs.py || echo "::warning::ESPN squads not read; transfers unchanged"
+          python3 src/34_build_quiz_data.py
           python3 src/46_audit_quiz_data.py
           python3 src/49_build_xi.py
           python3 src/50_build_bracket.py
@@ -49,4 +51,4 @@ jobs:
       - run: |
           python3 src/96_refresh_status.py facts "source=$(cat /tmp/source_date)"
       - run: |
-          tools/publish.sh "Weekly player facts refresh" 02_processed_data/quiz_data.json 02_processed_data/match_facts.json 02_processed_data/transfer_fixes.json 02_processed_data/xi.json 02_processed_data/bracket.json 02_processed_data/highlights.json 02_processed_data/real_goals.json docs/football docs/data/status
+          tools/publish.sh "Weekly player facts refresh" 02_processed_data/quiz_data.json 02_processed_data/match_facts.json 02_processed_data/transfer_fixes.json 02_processed_data/transfer_fixes_espn.json 02_processed_data/xi.json 02_processed_data/bracket.json 02_processed_data/highlights.json 02_processed_data/real_goals.json docs/football docs/data/status

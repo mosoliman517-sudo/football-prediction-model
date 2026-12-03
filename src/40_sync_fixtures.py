@@ -34,6 +34,7 @@ DRY = "--dry" in sys.argv or bool(os.environ.get("DRY"))
 SIM = int(sys.argv[sys.argv.index("--simulate") + 1]) if "--simulate" in sys.argv else 0
 BASE = "https://football-data.co.uk"
 HEAD = {"User-Agent": "ballknowledge-student-project/1.0 (educational)"}
+NEAR = 5      # days before kickoff when the forecast is made and frozen: late enough to know recent form, early enough to play
 slug = lambda s: re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-")
 
 
@@ -62,6 +63,37 @@ def read_fixtures():
     return d
 
 
+def espn_fixtures(listed):
+    """Matches of the next 14 days from ESPN that football-data does not list yet (it publishes a few days ahead). Club names come from
+    02_processed_data/espn_clubs.json (src/54); a club that is not linked is left out. Returns (soon, later): soon = kicking off within
+    NEAR days, forecast now; later = shown without a forecast, which is made closer to the match. When ESPN does not answer: nothing."""
+    import json
+    import espn
+    p = "02_processed_data/espn_clubs.json"
+    if not os.path.exists(p):
+        return [], None
+    clubs = {tuple(k.split("|")): v for k, v in json.load(open(p, encoding="utf-8")).items()}
+    now = pd.Timestamp.now(tz="UTC"); soon, later, missed, failed = [], [], set(), 0
+    known = [(r.Div, r.HomeTeam, r.AwayTeam, r.kick) for r in listed.itertuples()]
+    for lg, slg in espn.LEAGUE.items():
+        for k in range(15):
+            ms = espn.day(slg, (now + pd.Timedelta(days=k)).date())
+            if ms is None:
+                failed += 1; continue
+            for m in ms:
+                if m["state"] != "pre" or m["at"] <= now or "TBD" in m["status"] or "POSTPONED" in m["status"]:
+                    continue
+                h, a = clubs.get((lg, m["hid"])), clubs.get((lg, m["aid"]))
+                if not h or not a:
+                    missed.add((lg, m["h"] if not h else m["a"])); continue
+                if any(x[:3] == (lg, h, a) and abs(x[3] - m["at"]) < pd.Timedelta(days=20) for x in known):
+                    continue
+                known.append((lg, h, a, m["at"]))
+                (soon if m["at"] <= now + pd.Timedelta(days=NEAR) else later).append({"Div": lg, "HomeTeam": h, "AwayTeam": a, "kick": m["at"], "Date": m["at"].tz_convert("Europe/London").normalize().tz_localize(None)})
+    print(f"ESPN: {len(soon)} more fixtures within {NEAR} days, {len(later)} later; clubs not linked: {sorted(missed) or 'none'}; days not read: {failed}")
+    return soon, (None if failed > 10 else later)
+
+
 def main():
     yr = season_start()
     if not SIM:
@@ -80,8 +112,12 @@ def main():
             fx = None
         d["Div"] = lg; d["kick"] = pd.NaT
         frames.append((lg, d, fx))
+    later = None
     if not SIM:
         fixtures = read_fixtures()
+        soon, later = espn_fixtures(fixtures)
+        if soon:
+            fixtures = pd.concat([fixtures, pd.DataFrame(soon)], ignore_index=True)
         print(f"{len(fixtures)} upcoming fixtures in the five leagues")
         frames = [(lg, d, fixtures[fixtures["Div"] == lg].copy()) for lg, d, _ in frames]
     parts = []
@@ -105,7 +141,7 @@ def main():
     d = pd.concat(parts, ignore_index=True)
     fixture = d["fixture"].fillna(False).astype(bool).to_numpy()
     if not fixture.any():
-        print("No upcoming fixtures to forecast right now."); write_weekly([], d); results_only(d); return
+        print("No upcoming fixtures to forecast right now."); write_weekly([], d, later=later); results_only(d); return
     feats = [c for c in d.columns if c not in wf.COLS and c not in ("League", "Season", "Div", "kick", "fixture")]
     X = d[feats].copy()
     for lg in wf.LEAGUES:
@@ -119,7 +155,7 @@ def main():
         pick = "HDA"[int(np.argmax([ph, pdr, pa]))]; mh, ma = exact_score(float(lh[j]), float(la[j]), pick)
         rows.append({"id": f"{r['League']}-{r['Date']:%Y%m%d}-{slug(r['HomeTeam'])}-{slug(r['AwayTeam'])}", "league": r["League"], "kickoff": r["kick"].isoformat(), "home": r["HomeTeam"], "away": r["AwayTeam"],
                      "p_h": ph, "p_d": pdr, "p_a": pa, "model_pick": pick, "xg_h": round(float(lh[j]), 2), "xg_a": round(float(la[j]), 2), "model_hg": mh, "model_ag": ma})
-    write_weekly(rows, d[~fixture])
+    write_weekly(rows, d[~fixture], later=later)
     print(f"forecast {len(rows)} fixtures; first rows:"); [print("  ", x["league"], x["home"], "v", x["away"], x["p_h"], x["p_d"], x["p_a"], x["model_pick"]) for x in rows[:6]]
     if DRY or SIM:
         print("dry run: nothing written to the database"); return
@@ -154,16 +190,26 @@ def exact_score(lh, la, pick):
     return int(best[0]), int(best[1])
 
 
-def write_weekly(rows, done=None, path="docs/football/weekly.json"):
+def write_weekly(rows, done=None, path="docs/football/weekly.json", later=None):
     """The weekly tournament's model card, published with the site: every forecast is frozen the first time a fixture appears
     (later runs never change it), and fixtures more than two weeks old drop out. Results come from ESPN in the page."""
     import json
     try:
-        old = {f["id"]: f for f in json.load(open(path, encoding="utf-8"))["fixtures"]}
+        was = json.load(open(path, encoding="utf-8")); old = {f["id"]: f for f in was["fixtures"]}
     except (FileNotFoundError, ValueError, KeyError):
-        old = {}
+        was, old = {}, {}
+    if later is None:      # ESPN did not answer: keep the last list of later matches
+        ahead = [x for x in was.get("later", []) if pd.Timestamp(x["kickoff"]) > pd.Timestamp.now(tz="UTC")]
+    else:
+        ahead = [{"league": x["Div"], "kickoff": x["kick"].isoformat(), "home": x["HomeTeam"], "away": x["AwayTeam"]} for x in later]
     now = pd.Timestamp.now(tz="UTC").isoformat(timespec="minutes")
+    utc = pd.Timestamp.now(tz="UTC")
     for x in rows:
+        moved = next((f for f in old.values() if f["id"] != x["id"] and (f["league"], f["home"], f["away"]) == (x["league"], x["home"], x["away"]) and not f.get("res") and abs(pd.Timestamp(f["kickoff"]) - pd.Timestamp(x["kickoff"])) < pd.Timedelta(days=20)), None)
+        if moved:            # the same match on a new date: same forecast, new kickoff
+            moved["kickoff"] = x["kickoff"]; continue
+        if x["id"] in old and pd.Timestamp(old[x["id"]]["kickoff"]) > utc:
+            old[x["id"]]["kickoff"] = x["kickoff"]
         old.setdefault(x["id"], {**x, "made": now})   # when the forecast was made: it only scores if that was before kickoff
     if done is not None:      # final scores of the fixtures in the file (the database copies forecasts and results from here)
         played = done[done["FTR"].notna()]
@@ -174,7 +220,7 @@ def write_weekly(rows, done=None, path="docs/football/weekly.json"):
                 x = m.iloc[0]; f.update(res=str(x["FTR"]), hg=int(x["FTHG"]), ag=int(x["FTAG"]))
     cut = pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=14)
     keep = sorted((f for f in old.values() if pd.Timestamp(f["kickoff"]) >= cut), key=lambda f: (f["kickoff"], f["home"]))
-    json.dump({"updated": pd.Timestamp.now(tz="UTC").isoformat(timespec="minutes"), "fixtures": keep}, open(path, "w", encoding="utf-8"), separators=(",", ":"))
+    json.dump({"updated": pd.Timestamp.now(tz="UTC").isoformat(timespec="minutes"), "fixtures": keep, "later": sorted((x for x in ahead if not any((f["league"], f["home"], f["away"]) == (x["league"], x["home"], x["away"]) and not f.get("res") for f in keep)), key=lambda x: x["kickoff"])}, open(path, "w", encoding="utf-8"), separators=(",", ":"))
     print(f"wrote {path}: {len(keep)} fixtures")
 
 

@@ -58,6 +58,10 @@ if not FORCE and (new is None or new <= have):
 run("python3", "src/29_multi_league_walkforward.py")
 run("python3", "src/33_match_stats_leagues.py")
 run("python3", "src/32_title_race.py")
+try:   # who scored in the new matches; the page still refreshes if ESPN is down
+    run("python3", "src/54_espn_goals.py")
+except SystemExit as e:
+    print("goal lists not updated:", e)
 run("python3", "src/40_sync_fixtures.py")
 if not CLOUD: run("python3", "src/30_build_arena.py")
 run("python3", "src/30_build_arena.py", "--public")

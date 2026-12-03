@@ -192,6 +192,9 @@ def gname(n):
 if os.path.exists("02_processed_data/real_goals.json"):
     for lg_, dt_, h_, a_, gl_ in json.load(open("02_processed_data/real_goals.json", encoding="utf-8")):
         REAL[(lg_, dt_, h_, a_)] = gl_
+if os.path.exists("02_processed_data/espn_goals.json"):      # src/54: this season, and older matches the first file leaves out
+    for lg_, dt_, h_, a_, gl_ in json.load(open("02_processed_data/espn_goals.json", encoding="utf-8")):
+        REAL.setdefault((lg_, dt_, h_, a_), gl_)
 # Real matchdays from the Transfermarkt games file ("1. Matchday" ...), Big 5 leagues 2012-13 to 2025-26: matched to each
 # game by league, date (or a day either side) and score, with club-name similarity as the tie-break.
 import difflib
@@ -441,15 +444,21 @@ if PUBLIC:   # a lighter first download (public build only)
                 open("docs/football/" + _fn, "wb").write(_raw); _keep.add(_fn); _lg["crests"][_club] = _fn
     for _f in glob.glob("docs/football/crests/*"):
         if "crests/" + os.path.basename(_f) not in _keep: os.remove(_f)
-    # 2. seasons before 2022-23 (most of the match data) in their own file, loaded just after the page opens; pages that pick
+    # 2. finished seasons (most of the match data; the file only changes once a year) in their own file, loaded just after the page opens; pages that pick
     #    matches wait for it, so "the same for everyone" games stay the same for everyone
     _old = {}
     for _code, _lg in leagues.items():
-        for _sn in [x for x in _lg["seasons"] if x < "2022-23"]: _old.setdefault(_code, {})[_sn] = _lg["seasons"].pop(_sn)
+        for _sn in [x for x in _lg["seasons"] if x != max(_lg["seasons"])]: _old.setdefault(_code, {})[_sn] = _lg["seasons"].pop(_sn)
     _blob = ("window.__BK_OLD=" + json.dumps(_old, separators=(",", ":"), ensure_ascii=False) + ";").encode("utf-8"); _on = f"old.{_hl.sha1(_blob).hexdigest()[:10]}.js"
     for _f in glob.glob("docs/football/old.*.js"):
         if os.path.basename(_f) != _on: os.remove(_f)
     open("docs/football/" + _on, "wb").write(_blob); data["oldFile"] = _on
+    # 3. quiz players, lineups and brackets in a third file, loaded next to it (stem "quiz": the sister site expects a single data.*.js)
+    _late = {"quiz": data.pop("quiz"), "xi": data.pop("xi"), "bracket": data.pop("bracket")}
+    _blob2 = ("window.__BK_LATE=" + json.dumps(_late, separators=(",", ":"), ensure_ascii=False) + ";").encode("utf-8"); _qn = f"quiz.{_hl.sha1(_blob2).hexdigest()[:10]}.js"
+    for _f in glob.glob("docs/football/quiz.*.js"):
+        if os.path.basename(_f) != _qn: os.remove(_f)
+    open("docs/football/" + _qn, "wb").write(_blob2); data["lateFile"] = _qn
     print(f"lighter download: {len(_keep)} badge files, older seasons in {_on} ({len(_blob) / 1e6:.2f} MB)")
 import subprocess as _sp; _sp.run([sys.executable, "src/95_site_index.py"], check=True, capture_output=True)   # search index for all three sports
 html = open(TEMPLATE).read().replace("/*__SHARED__*/", open("site/shared_names.js", encoding="utf-8").read()).replace("/*__USAGE__*/", open("site/usage.js", encoding="utf-8").read() + open("site/voice.js", encoding="utf-8").read() + open("site/name_sync.js", encoding="utf-8").read() + open("site/seasons.js", encoding="utf-8").read() + open("site/allstats.js", encoding="utf-8").read() + open("site/install.js", encoding="utf-8").read() + open("site/gamefx.js", encoding="utf-8").read() + open("site/gamegrid.js", encoding="utf-8").read() + open("site/missions.js", encoding="utf-8").read() + open("site/playnext.js", encoding="utf-8").read() + open("site/sharelink.js", encoding="utf-8").read() + open("site/spectate.js", encoding="utf-8").read() + open("site/site_index.js", encoding="utf-8").read() + open("site/sitesearch.js", encoding="utf-8").read() + open("site/mascot_lines.js", encoding="utf-8").read() + open("site/mascots.js", encoding="utf-8").read() + open("site/settings_ui.js", encoding="utf-8").read()).replace('const ASSET_BASE = "";', 'const ASSET_BASE = "../";' if PUBLIC else 'const ASSET_BASE = "";').replace("/*__DATA__*/null", json.dumps(data, separators=(",", ":")))

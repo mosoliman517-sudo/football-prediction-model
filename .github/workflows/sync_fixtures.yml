@@ -23,6 +23,9 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - run: python3 -W ignore src/40_sync_fixtures.py
+      - name: Champions League (a failure here must not hold the fixtures back)
+        continue-on-error: true
+        run: python3 -W ignore src/55_ucl.py
       - run: python3 src/96_refresh_status.py fixtures
       - run: |
-          tools/publish.sh "Weekly tournament: forecasts and results" docs/football/weekly.json docs/data/status
+          tools/publish.sh "Weekly tournament: forecasts and results" docs/football/weekly.json docs/football/ucl.json docs/data/status

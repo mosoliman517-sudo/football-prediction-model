@@ -923,12 +923,6 @@
   "since": "2026-08-01",
   "was": "Chelsea FC"
  },
- "Nico González": {
-  "club": "Newcastle United",
-  "club_id": 762,
-  "since": "2026-08-26",
-  "was": "Juventus FC"
- },
  "Yvan Neyou": {
   "club": "Volos N.F.C.",
   "club_id": null,
@@ -1625,12 +1619,6 @@
   "since": "2026-08-31",
   "was": "Western Sydney Wanderers"
  },
- "João Mário": {
-  "club": "AEK Athens F.C.",
-  "club_id": null,
-  "since": "2026-09-02",
-  "was": "Athlitiki Enosi Konstantinoupoleos"
- },
  "Marcelo Brozović": {
   "club": "Al Sadd Sports Club",
   "club_id": null,
@@ -1690,12 +1678,6 @@
   "club_id": null,
   "since": "2026-07-01",
   "was": "Ajax Amsterdam"
- },
- "Otávio": {
-  "club": "Al-Rayyan",
-  "club_id": null,
-  "since": "2026-09-04",
-  "was": "Paris FC"
  },
  "Ángel Correa": {
   "club": "Club Atlético River Plate",
@@ -1840,5 +1822,23 @@
   "club_id": 244,
   "since": "2026-07-01",
   "was": "Bayer 04 Leverkusen"
+ },
+ "466805": {
+  "club": "Newcastle United",
+  "club_id": 762,
+  "since": "2026-08-26",
+  "was": "Manchester City"
+ },
+ "149729": {
+  "club": "AEK Athens F.C.",
+  "club_id": null,
+  "since": "2026-09-02",
+  "was": "Athlitiki Enosi Konstantinoupoleos"
+ },
+ "231289": {
+  "club": "Al-Rayyan",
+  "club_id": null,
+  "since": "2026-09-04",
+  "was": "Al-Qadsiah Saudi Football Club"
  }
 }

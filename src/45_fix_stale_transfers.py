@@ -75,6 +75,7 @@ def main():
         fixes = json.load(open("02_processed_data/transfer_fixes.json", encoding="utf-8"))
     except FileNotFoundError:
         fixes = {}
+    key_of = lambda p: p["n"] if sum(1 for x in players if x["n"] == p["n"]) == 1 else str(p["id"])   # namesakes are kept apart by id
     for p in players:
         c = sorted(found.get(str(p["id"]), []))
         if not c:
@@ -91,7 +92,7 @@ def main():
         same = lambda a, b: a == b or difflib.SequenceMatcher(None, a, b).ratio() >= 0.8 or a in b or b in a
         if same(norm(name), norm(p["club"])) or same(norm(nm), norm(p["club"])):
             continue
-        fixes[p["n"]] = {"club": name, "club_id": hit[0] if hit else None, "since": st, "was": p["club"]}
+        fixes[key_of(p)] = {"club": name, "club_id": hit[0] if hit else None, "since": st, "was": p["club"]}
     json.dump(fixes, open("02_processed_data/transfer_fixes.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(len(fixes), "moves found")
     for n, f in sorted(fixes.items(), key=lambda x: x[1]["since"]):

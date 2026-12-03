@@ -13,6 +13,7 @@ Run from the project root, then re-run src/34 and src/30:  python3 src/49_espn_c
 """
 import difflib
 import json
+import os
 import re
 import time
 import unicodedata
@@ -76,14 +77,20 @@ for k, v in sorted(team_map.items()):
     print(f"  club {k} -> {v[1]} ({v[2]})")
 weak = {k: v for k, v in team_map.items() if v[2] < 0.75}
 if weak:
-    print("check these club matches:", weak)
+    print("check these club matches (their players are left alone):", weak)
+if len(team_map) < 90 or len(squads) < 1800:
+    raise SystemExit("ESPN gave too few squads; nothing changed")
 
 Q = json.load(open("02_processed_data/quiz_data.json", encoding="utf-8"))
 players = Q["players"]
+key_of = lambda p: p["n"] if sum(1 for x in players if x["n"] == p["n"]) == 1 else str(p["id"])   # namesakes are kept apart by id
+TODAY = time.strftime("%Y-%m-%d")
 by_dob = {}
 for s in squads:
     by_dob.setdefault(s[1], []).append(s)
-fixes, unseen, same = {}, 0, 0
+FIX = "02_processed_data/transfer_fixes_espn.json"
+fixes = json.load(open(FIX, encoding="utf-8")) if os.path.exists(FIX) else {}   # earlier moves stay: once applied, the player already shows the new club
+earlier, unseen, same, moved = len(fixes), 0, 0, []
 for q in players:
     cands = by_dob.get(q.get("dob") or "", [])
     sur = norm(q["n"])[-1:] if norm(q["n"]) else []
@@ -95,9 +102,16 @@ for q in players:
     _, _, espn_club, comp = hit[0]; cid, our_name, _ = team_map[espn_club]
     if max(sim(q.get("club", ""), our_name), sim(q.get("club", ""), espn_club), club_score(espn_club, q.get("club", ""))) >= 0.85:
         same += 1
+        if key_of(q) in fixes:
+            fixes[key_of(q)]["seen"] = TODAY
         continue
-    fixes[q["n"]] = {"club": our_name, "club_id": cid, "comp": comp, "since": None, "was": q.get("club"), "source": "ESPN squad list"}
-json.dump(fixes, open("02_processed_data/transfer_fixes_espn.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-print(f"confirmed at the same club: {same}; moved: {len(fixes)}; Big 5 players in our data not on any ESPN squad: {unseen} (left unchanged)")
-for n, f in list(fixes.items())[:40]:
+    if espn_club in weak:
+        continue
+    k = key_of(q); moved.append(k); fixes[k] = {"seen": TODAY, "club": our_name, "club_id": cid, "comp": comp, "since": None, "was": q.get("club"), "source": "ESPN squad list"}
+if len(moved) > 400:
+    raise SystemExit(f"{len(moved)} moves at once cannot be right; nothing changed")
+json.dump(fixes, open(FIX, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+print(f"confirmed at the same club: {same}; newly moved: {len(moved)} (total {len(fixes)}); Big 5 players in our data not on any ESPN squad: {unseen} (left unchanged)")
+for n in moved[:60]:
+    f = fixes[n]
     print(f"  {n}: {f['was']} -> {f['club']}")

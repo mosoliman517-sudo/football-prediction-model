@@ -5,6 +5,12 @@
 const AIVoice = (() => {
   const BASE = "../voice/";
   let map = null, cur = null, seq = 0, el = null, opened = false;
+  /* second takes: most of the sidekicks' and coaches' lines were recorded twice in the same voice. When a line comes round again, every other
+     time plays the second take, so repeats sound less like a recording. alt.json is fetched after the first such line. */
+  let alt = null, asked = false; const heard = {};
+  const second = () => { if (asked) return; asked = true; fetch(BASE + "alt.json").then((r) => (r.ok ? r.json() : {})).then((j) => { alt = j; }).catch(() => { asked = false; }); };
+  /* never waits: a line must not start late and talk over the next one */
+  function take(m, key) { const f = m[key]; if (!f || f.slice(0, 3) !== "cb_") return f; const n = heard[key] = (heard[key] || 0) + 1; second(); return n % 2 ? f : (alt && alt[key]) || f; }
   /* one player for every line. Safari and phones only let a page start sound from a tap, so the player is opened on the first
      tap or key press and can then speak whenever a character has something to say */
   const player = () => el || (el = new Audio());
@@ -16,7 +22,7 @@ const AIVoice = (() => {
   function stop() { seq++; if (cur) { try { cur.pause(); } catch (e) { /* gone */ } cur = null; } }
   /* resolves to the Audio element, or null when there is no clip for this text */
   async function play(text, o = {}) {
-    const m = await load(), v = o.voice ? o.voice + "|" : "", f = (v && (m[v + norm(text)] || m[v + generic(text)])) || (!o.voice || o.voice === "af_heart" ? m[norm(text)] || m[generic(text)] : null); if (!f) return null;   // each character has its own voice
+    const m = await load(), v = o.voice ? o.voice + "|" : "", key = [...(v ? [v + norm(text), v + generic(text)] : []), ...(!o.voice || o.voice === "af_heart" ? [norm(text), generic(text)] : [])].find((k) => m[k]), f = key ? take(m, key) : null; if (!f) return null;   // each character has its own voice
     stop(); const my = seq, a = player(); a.onended = a.onerror = null; a.src = BASE + f; a.volume = o.volume == null ? 1 : o.volume; cur = a;
     const end = () => { if (my !== seq) return; cur = null; if (o.onend) o.onend(); };   /* a line cut off by the next one says nothing */
     a.onended = end; a.onerror = end;

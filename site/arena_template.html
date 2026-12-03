@@ -559,6 +559,7 @@ html { scroll-padding-top: 64px; } #room { scroll-margin-top: 64px; }
 .mscopt .tpprev { display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); } .mscopt .tpprev svg { height: 70px; width: auto; }
 @media (prefers-reduced-motion: reduce) { #mascot, #mascot .mbody, #mascot .mbubble, .xmas svg { animation: none !important; transition: opacity .2s; } }
 
+.uctab{width:100%;border-collapse:collapse}.uctab th{font-size:13px;color:var(--muted);text-align:right;padding:6px 8px}.uctab th:nth-child(2){text-align:left}.uctab td{padding:7px 8px;border-top:1px solid var(--line);text-align:right}.uctab td:nth-child(2){text-align:left}.uctab tr.z1 td:first-child{box-shadow:inset 4px 0 0 #3ddc7f}.uctab tr.z2 td:first-child{box-shadow:inset 4px 0 0 #f2c14e}.uctab tr.z3 td:first-child{box-shadow:inset 4px 0 0 #8a8f98}.ucc{display:inline-flex;align-items:center;gap:8px;text-align:left}.ucc img{width:22px;height:22px;object-fit:contain;flex:none}.ucg{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}.ucg>span:last-child{text-align:right}@media(max-width:560px){.ucx{display:none}.uctab th,.uctab td{padding:7px 5px}.lsrow .ucg{text-align:left}}
 .lslist { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .lsrow { display: grid; grid-template-columns: 1fr auto 1fr auto; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--line); }
 .lsrow.in { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -993,15 +994,19 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pct = (v, d = 0) => (v * 100).toFixed(d) + "%";
 const LG = DATA.leagues, ORDER = ["E0", "D1", "SP1", "I1", "F1"];
-/* Public build: seasons before 2016-17 come in their own file (DATA.oldFile), fetched as soon as the page starts, so the first screen
+/* Public build: finished seasons (DATA.oldFile) and the quiz players, lineups and brackets (DATA.lateFile) come in their own files, fetched as soon as the page starts, so the first screen
    doesn't wait for them. Pages that pick matches wait for it (route below), so seeded "same for everyone" picks never change. */
+function lateData(x) { Object.assign(QZ, x.quiz); XI.push(...x.xi); BB.push(...x.bracket); quizLists(); if (LATE_PHOTOS.p) applyPhotos(); }
+const LATE_PHOTOS = { p: null };
+function applyPhotos() { QZ.players.forEach((p) => { const x = LATE_PHOTOS.p[p.id]; if (x) { p.ph = x[0]; p.pq = x[1]; p.pd = x[2]; } }); }
 const OLDS = { ok: !DATA.oldFile, p: Promise.resolve(), tries: 0 };
 if (DATA.oldFile) OLDS.p = new Promise((res) => {
-  const load = () => { const sc = document.createElement("script"); sc.src = DATA.oldFile; sc.async = true;
-    sc.onload = () => { try { Object.entries(window.__BK_OLD || {}).forEach(([lg, ss]) => { if (LG[lg]) Object.assign(LG[lg].seasons, ss); }); window.__BK_OLD = null; } catch (e) { /* keep the recent seasons */ } OLDS.ok = true; res(); };
-    sc.onerror = () => { sc.remove(); if (++OLDS.tries < 3) setTimeout(load, 1500 * OLDS.tries); else { OLDS.ok = true; res(); } };
+  const files = [DATA.oldFile, DATA.lateFile].filter(Boolean); let left = files.length; const fin = () => { if (--left) return; OLDS.ok = true; res(); };
+  files.forEach((src) => { let tries = 0; const load = () => { const sc = document.createElement("script"); sc.src = src; sc.async = true;
+    sc.onload = () => { try { Object.entries(window.__BK_OLD || {}).forEach(([lg, ss]) => { if (LG[lg]) Object.assign(LG[lg].seasons, ss); }); window.__BK_OLD = null; if (window.__BK_LATE) { lateData(window.__BK_LATE); window.__BK_LATE = null; } } catch (e) { console.error("later data", e); } fin(); };
+    sc.onerror = () => { sc.remove(); if (++tries < 3) setTimeout(load, 1500 * tries); else fin(); };
     document.head.appendChild(sc); };
-  load();
+  load(); });
 });
 LG.ALL = { name: "All five leagues", country: "Europe", tag: "Random matches from every league on one big pitch.", star: null, logo: null, crests: {}, seasons: {}, tables: {}, race: null, scorers: null };
 const lgs = (c) => (c === "ALL" ? ORDER : [c]);
@@ -1257,7 +1262,7 @@ function go0(slug) { try { if (location.hash !== "#" + slug) history.replaceStat
 const GAME_IDS = ["call", "daily", "matchday", "upset", "table", "hol", "challenge", "who", "club", "career", "finish", "blur", "pvalue", "cvalue", "number", "ttt", "value", "roulette", "xi", "rapid", "bracket", "scramble", "iconic"];
 function route(ev) {
   const h = location.hash.slice(1);
-  if (!OLDS.ok && !/^(|profile|settings|about|album|admin)$/.test(h)) {   /* this page picks from every season: wait for the older ones (a second or two at most) */
+  if (!OLDS.ok && !/^(|settings|about)$/.test(h)) {   /* this page picks from every season: wait for the older ones (a second or two at most) */
     let w = document.getElementById("oldWait"); if (!w) { w = document.createElement("div"); w.id = "oldWait"; w.setAttribute("role", "status"); w.innerHTML = '<span class="spin"></span> Loading every season…'; document.body.appendChild(w); }
     OLDS.p.then(() => { const x = document.getElementById("oldWait"); if (x) x.remove(); if (location.hash.slice(1) === h) route(ev); }); return;
   }
@@ -1285,7 +1290,7 @@ function route(ev) {
   if (!mode) mode = ["race", "replay", "review"].includes(tail) ? "lab" : "games";          // links from before the sections were split
   if (mode === "lab" && lg === "ALL") lg = ORDER[0];          // the model section has no all-leagues view
   S.mode = mode;
-  if (mode === "games") { if (GAME_IDS.includes(tail)) { S.room = "play"; S.game = ["pvalue", "cvalue", "number"].includes(tail) ? "value" : tail; } else { S.room = tail === "boards" ? "boards" : "play"; S.game = null; S.hubGroup = tail === "bk" || tail === "model" || tail === "ranked" || tail === "live" || tail === "weekly" ? tail : null; S.rk = tail === "ranked"; } }
+  if (mode === "games") { if (GAME_IDS.includes(tail)) { S.room = "play"; S.game = ["pvalue", "cvalue", "number"].includes(tail) ? "value" : tail; } else { S.room = tail === "boards" ? "boards" : "play"; S.game = null; S.hubGroup = tail === "bk" || tail === "model" || tail === "ranked" || tail === "live" || tail === "weekly" || tail === "ucl" ? tail : null; S.rk = tail === "ranked"; } }
   else { S.room = ["race", "replay", "review", "about"].includes(tail) ? tail : lg === "ALL" ? "review" : "race"; S.game = null; if (lg === "ALL" && S.room !== "about") S.room = "review"; }
   openLeague(lg, ev);
 }
@@ -1470,7 +1475,7 @@ function closeBro() { const o = $("#bro"); if (o) o.remove(); }
 /* what really happened: the real goals (minute, scorer, assist, penalty) of a match, where the match records cover it (2012-13 on) */
 function realGoalsCard(m) {
   const gl = m[16]; if (!gl || !gl.length) return "";
-  return `<div class="rcard" style="margin-top:12px"><div class="label">What really happened</div><ol class="iclist" style="margin-top:6px">${gl.map((g) => `<li class="icrow"><span class="num">${g[0]}'</span><span><svg class=ic><use href=#i-ball></use></svg> ${esc(g[1] === 0 ? m[1] : m[2])}: <b>${esc(DATA.gn[g[2]])}</b>${g[4] ? " (penalty)" : ""}${g[3] >= 0 ? ` · assist ${esc(DATA.gn[g[3]])}` : ""}</span></li>`).join("")}</ol><div class="fine" style="margin-top:6px">Real goals from match records; minutes are whole minutes, and own goals are not marked, so those matches show no list.</div></div>`;
+  return `<div class="rcard" style="margin-top:12px"><div class="label">What really happened</div><ol class="iclist" style="margin-top:6px">${gl.map((g) => `<li class="icrow"><span class="num">${g[0]}'</span><span><svg class=ic><use href=#i-ball></use></svg> ${esc(g[1] === 0 ? m[1] : m[2])}: <b>${esc(DATA.gn[g[2]])}</b>${g[4] ? " (penalty)" : ""}${g[3] >= 0 ? ` · assist ${esc(DATA.gn[g[3]])}` : ""}</span></li>`).join("")}</ol><div class="fine" style="margin-top:6px">Real goals from match records; minutes are whole minutes.</div></div>`;
 }
 function countUp(el, real) {
   if (!el) return;
@@ -1795,16 +1800,18 @@ function renderHub() {
   const where = c === "ALL" ? "across all five leagues" : `in the ${lgOf(c).name}`, g = S.hubGroup;
   if (g === "ranked") { renderRanked(); $("#room").insertAdjacentHTML("afterbegin", onlineTabs("ranked")); return; }
   if (g === "weekly") { renderWeekly(); return; }
+  if (g === "ucl") { renderUcl(); return; }
   if (g === "live") { renderLive(); $("#room").insertAdjacentHTML("afterbegin", onlineTabs("live")); return; }
   if (g === "model") { $("#room").innerHTML = weeklyCardHTML() + `<h2 class="sec">Beat the Model</h2><p class="secsub">Real matches, real results, and a model that never saw them. Call them ${where} and see who does better.</p><div class="hub">${hubList(GAMES).map(card).join("")}</div>`; weeklyBoard(); weeklyChampionCheck(); return; }
   if (g === "bk") { $("#room").innerHTML = `<h2 class="sec">ballknowledge originals</h2><p class="secsub">Players, clubs, careers and market values ${where}. Pick a difficulty, then play solo or against a friend.</p><div class="hub">${hubList(QUIZ_GAMES).map((x, k) => card(x, k)).join("")}</div>`; return; }
-  $("#room").innerHTML = `<h2 class="sec">What do you want to play?</h2><p class="secsub">Four places to play, ${where}.</p>${forYouHTML()}<div class="groups">
+  $("#room").innerHTML = `<h2 class="sec">What do you want to play?</h2><p class="secsub">Five places to go, ${where}.</p>${forYouHTML()}<div class="groups">
     <button type="button" class="gpick" data-group="bk" style="--d:0ms"><div class="gfaces">${heroFaces(4)}</div><div class="gname">ballknowledge originals</div><div class="gtag">Who am I?, career paths, club roulette, tic-tac-toe, market values and more. Four difficulty levels, solo streaks or two-player duels.</div><span class="dgo">${QUIZ_GAMES.length} games</span></button>
     <button type="button" class="gpick" data-group="model" style="--d:80ms"><div class="gfaces">${pick(1).concat(pick(2).slice(0, 1)).map((x) => badge(x, "md")).join("")}</div><div class="gname">Beat the Model</div><div class="gtag">Call real matches against a prediction model that never saw them, watch its match play out, and climb the ranks.</div><span class="dgo">${GAMES.length} games</span></button>
     <button type="button" class="gpick" data-group="weekly" style="--d:120ms"><div class="gfaces"><span class="rkbig"><svg class=ic><use href=#i-trophy></use></svg></span></div><div class="gname">Weekly tournament</div><div class="gtag">Predict the exact score of this week's real Big 5 matches. 3 points for the exact score, 2 for the winner, 1 for the goals. The model plays too.</div><span class="dgo">${store.items["xpc_wk" + weekId()] ? "Played this week" : "Week " + (weekId() % 100)}</span></button>
+    <button type="button" class="gpick" data-group="ucl" style="--d:140ms"><div class="gfaces"><span class="rkbig"><svg class=ic><use href=#i-star></use></svg></span></div><div class="gname">Champions League</div><div class="gtag">The league phase table, every result with its scorers, the next matches with live scores, and the top scorers.</div><span class="dgo">Open</span></button>
     <button type="button" class="gpick" data-group="ranked" style="--d:160ms"><div class="gfaces"><span class="rkbig"><svg class=ic><use href=#i-trophy></use></svg></span><span class="rkbig"><svg class=ic><use href=#i-live></use></svg></span></div><div class="gname">Play online</div><div class="gtag">Ranked matches against real players for Elo and the leaderboard, plus live predictions on the next real fixtures.</div><span class="dgo">Play online</span></button></div>`;
 }
-const onlineTabs = (cur) => `<div class="scope" style="padding:2px 0;margin-bottom:10px"><button type="button" class="chip" data-group="ranked" aria-pressed="${cur === "ranked"}">Ranked</button><button type="button" class="chip" data-group="live" aria-pressed="${cur === "live"}">Live scores</button></div>`;
+const onlineTabs = (cur) => `<div class="scope" style="padding:2px 0;margin-bottom:10px"><button type="button" class="chip" data-group="ranked" aria-pressed="${cur === "ranked"}">Ranked</button><button type="button" class="chip" data-group="live" aria-pressed="${cur === "live"}">Live scores</button><button type="button" class="chip" data-group="ucl" aria-pressed="false">Champions League</button></div>`;
 /* ================= Weekly tournament: predict the exact score of this week's real matches =================
    Fixtures and the model's forecasts come from docs/football/weekly.json (src/40, refreshed twice a day); kickoffs, live scores
    and results from ESPN's public scoreboard; predictions from the database (schema_v12.sql), stamped with the server's clock.
@@ -1822,7 +1829,7 @@ function weeklyCardHTML() {
   return `<div class="card wkcard" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="label">Weekly tournament · week ${weekId() % 100}</div><h3 style="margin:2px 0 4px">Predict this week's real matches</h3><div class="fine">Exact scores for every Big 5 match this week. 3 points for the exact score, 2 for the right winner or draw, 1 for the right number of goals. The model plays too.</div></div><button class="btn" id="wkPlay" type="button">Make your predictions</button></div><div id="wkBoard" class="lb" style="margin-top:10px"></div></div>`;
 }
 async function wkLoad() {
-  if (!WK.fx) { try { const r = await fetch("weekly.json?t=" + Math.floor(Date.now() / 6e5)); WK.fx = r.ok ? (await r.json()).fixtures : []; } catch (e) { WK.fx = []; } }
+  if (!WK.fx) { try { const r = await fetch("weekly.json?t=" + Math.floor(Date.now() / 6e5)); const j = r.ok ? await r.json() : {}; WK.fx = j.fixtures || []; WK.later = j.later || []; } catch (e) { WK.fx = []; WK.later = []; } }
   const mon = wkMonday(), wk = weekId();
   const list = WK.fx.filter((f) => weekId(new Date(f.kickoff)) === wk);
   (await wkEspn(mon)).forEach(([lg, e]) => { const c = e.competitions[0], h = c.competitors.find((x) => x.homeAway === "home"), a = c.competitors.find((x) => x.homeAway === "away"), at = new Date(e.date);
@@ -1838,10 +1845,10 @@ async function renderWeekly() {
   room.innerHTML = `<div class="crumbs" style="margin-bottom:8px"><button class="btn ghost" data-group="model" type="button">← Beat the Model</button></div><div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="label">Weekly tournament · week ${weekId() % 100}</div><h2 style="margin:2px 0">Predict this week's matches</h2><p class="fine" style="margin:0">Exact scores. <b>3</b> for the exact score, <b>2</b> for the right winner or draw, <b>1</b> for the right number of goals. Predictions lock at kickoff and only count if made before it.</p></div><span id="wkNext" class="fine"></span></div>
     ${signed ? "" : '<div class="rcard on" style="margin:10px 0"><b>Sign in to save predictions and join the table.</b> <button class="btn" id="lvSign" type="button" style="margin-left:8px">Sign in</button></div>'}
     <div class="scope">${["all", ...ORDER].map((c) => `<button type="button" class="chip" data-wklg="${c}" aria-pressed="${WK.lg === c}">${c === "all" ? "All leagues" : esc(lgOf(c).name)}</button>`).join("")}</div><div id="wkList" class="fxlist">${skelRows(4)}</div></div>
-    <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="font-size:22px"><svg class=ic><use href=#i-trophy></use></svg> This week's table</h3><span class="fine">The model is pinned to the top so you can compare</span></div><div id="wkTable" class="lb">${skelRows(3)}</div></div>`;
+    <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="font-size:22px"><svg class=ic><use href=#i-trophy></use></svg> This week's table</h3><span class="fine">The model is pinned to the top so you can compare</span></div><div id="wkTable" class="lb">${skelRows(3)}</div></div><div class="card" style="margin-top:14px" id="wkAhead" hidden></div>`;
   const list = await wkLoad(); if (!$("#wkList")) return; WK.list = list;
   if (signed) { const mine = await Ranked.rpc("wk_mine", { p_week: weekId() }); WK.mine = {}; (mine || []).forEach((m) => { WK.mine[m.fixture_id] = m; }); WK.noDb = mine == null; }
-  wkPaintList(); wkTable(); clearInterval(WK.tick); WK.tick = setInterval(() => { if (!$("#wkList")) return clearInterval(WK.tick); wkCountdown(); }, 1000); wkCountdown();
+  wkPaintList(); wkAhead(); wkTable(); clearInterval(WK.tick); WK.tick = setInterval(() => { if (!$("#wkList")) return clearInterval(WK.tick); wkCountdown(); }, 1000); wkCountdown();
   clearInterval(WK.poll); WK.poll = setInterval(async () => { if (!$("#wkList")) return clearInterval(WK.poll); WK.list = await wkLoad(); wkPaintList(); wkTable(); }, 60000);
 }
 function wkCountdown() { const nx = (WK.list || []).find((f) => f.at > Date.now()), el = $("#wkNext"); if (el) el.textContent = nx ? `Next kickoff in ${countdown(nx.at - Date.now())}` : ""; document.querySelectorAll("[data-wkk]").forEach((e) => { const ms = new Date(+e.dataset.wkk) - Date.now(); if (ms <= 0 && !e.dataset.done) { e.dataset.done = 1; wkPaintList(); } }); }
@@ -1858,6 +1865,14 @@ function wkPaintList() {
     return `${head}<div class="wkfx ${live ? "islive" : ""} ${pts === 3 ? "exact" : ""}"><div class="wkteams"><span class="wkh">${esc(f.home)}${badge(f.home, "sm")}</span>${box("hg")}<span class="wkdash">:</span>${box("ag")}<span class="wka">${badge(f.away, "sm")}${esc(f.away)}</span></div>
       <div class="wkmeta"><span class="fine">${esc(lgOf(f.league).name)}</span>${score}${showModel ? `<span class="wkmodel"><svg class=ic><use href=#i-chip></use></svg> Model <b class="num">${f.model_hg}–${f.model_ag}</b>${mpts != null ? `<i class="wkpt p${mpts}">+${mpts}</i>` : !mOk && !open ? '<i class="fine">late, not scored</i>' : ""}</span>` : `<span class="fine">Predict to see the model's score</span>`}${pts != null ? `<i class="wkpt p${pts} you">You +${pts}</i>` : fin && my ? '<i class="fine">made after kickoff</i>' : ""}<span class="wksaved fine" id="wks-${esc(f.id)}">${WK.saving[f.id] || ""}</span></div></div>`;
   }).join("");
+}
+/* the next two weeks: the forecast of a match is made about five days before it, so the later ones are listed without one */
+function wkAhead() {
+  const el = $("#wkAhead"); if (!el) return; const wk = weekId(), now = Date.now();
+  const all = [...(WK.fx || []).filter((f) => weekId(new Date(f.kickoff)) > wk), ...(WK.later || [])].map((f) => ({ ...f, at: new Date(f.kickoff) })).filter((f) => f.at > now && (WK.lg === "all" || f.league === WK.lg)).sort((a, b) => a.at - b.at);
+  el.hidden = !all.length; if (!all.length) return; let last = "";
+  el.innerHTML = `<h3 style="font-size:22px;margin:0 0 2px"><svg class=ic><use href=#i-calendar></use></svg> Coming up</h3><p class="fine" style="margin:0">After this week. Each match opens for predictions in its own week.</p><div class="lslist">${all.map((f) => { const day = f.at.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }), head = day !== last ? `<div class="fxday">${esc(day)}</div>` : ""; last = day;
+    return `${head}<div class="lsrow pre"><span class="lsl">${badge(f.home, "sm")}${esc(f.home)}</span><b class="lssc num">v</b><span class="lsr">${esc(f.away)}${badge(f.away, "sm")}</span><span class="fine">${f.at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span></div>`; }).join("")}</div>`;
 }
 async function wkAdj(id, side, d) {
   const f = (WK.list || []).find((x) => x.id === id); if (!f || f.at <= Date.now()) return wkPaintList();
@@ -1896,7 +1911,7 @@ async function weeklyChampionCheck() {
 function renderCrumbs() {
   paintHowto();
   const el = $("#crumbs"); if (!el || !S.code) return; const items = [["Menu", "menu"]];
-  if (S.mode === "games") { items.push(["Games", "games"]); if (S.hubGroup) items.push([S.hubGroup === "bk" ? "ballknowledge originals" : S.hubGroup === "ranked" ? "Ranked" : S.hubGroup === "live" ? "Live" : "Beat the Model", "group"]); if (S.game) items.push([gameName(S.game) || "Game", null]); else if (S.room === "boards") items.push(["Leaderboard", null]); }
+  if (S.mode === "games") { items.push(["Games", "games"]); if (S.hubGroup) items.push([S.hubGroup === "bk" ? "ballknowledge originals" : S.hubGroup === "ranked" ? "Ranked" : S.hubGroup === "live" ? "Live" : S.hubGroup === "ucl" ? "Champions League" : S.hubGroup === "weekly" ? "Weekly tournament" : "Beat the Model", "group"]); if (S.game) items.push([gameName(S.game) || "Game", null]); else if (S.room === "boards") items.push(["Leaderboard", null]); }
   else { items.push(["Our model", "lobby"]); items.push([lgOf(S.code).name, null]); }
   el.innerHTML = `<button class="back" id="backBtn" type="button">← Back</button><button class="back" id="howBtn" type="button" title="How this works" ${howKey() && HOWTO[howKey()] ? "" : "hidden"}>?</button><div class="trail">${items.map(([n, k], i) => (k && i < items.length - 1 ? `<button type="button" class="crumb" data-crumb="${k}">${esc(n)}</button>` : `<span class="crumb cur">${esc(n)}</span>`)).join("<i>›</i>")}</div>`;
 }
@@ -2726,15 +2741,51 @@ async function renderLive() {
   Live.tick = setInterval(paintCountdown, 1000);
 }
 /* ---------- Live scores (ESPN's public scoreboard feed, no key) next to your locked predictions ---------- */
-const ESPN_LG = { E0: "eng.1", D1: "ger.1", SP1: "esp.1", I1: "ita.1", F1: "fra.1" };
+const ESPN_LG = { E0: "eng.1", D1: "ger.1", SP1: "esp.1", I1: "ita.1", F1: "fra.1", UCL: "uefa.champions" };
+/* ---------- Champions League: ucl.json (src/55, refreshed twice a day), with today's scores straight from ESPN ---------- */
+const UC = { d: null, tab: "table", rd: null, live: {} };
+const ucDay = (t) => new Date(t).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+const ucRound = (r) => (r === "league-phase" ? "League phase" : String(r || "").replace(/-/g, " ").replace(/^./, (x) => x.toUpperCase()));
+const ucLogo = (u, n) => (u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : "");
+async function renderUcl() {
+  const room = $("#room"); room.innerHTML = `<div class="crumbs" style="margin-bottom:8px"><button class="btn ghost" id="ucBack" type="button">← All games</button></div><div class="card ucl"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">Champions League</h2><p class="fine" id="ucSub" style="margin:2px 0 0"></p></div><span class="fine" id="ucLive"></span></div><div class="scope" role="group" aria-label="Champions League sections">${[["table", "Table"], ["next", "Matches"], ["results", "Results"], ["top", "Top scorers"]].map(([k, n]) => `<button type="button" class="chip" data-uc="${k}" aria-pressed="${UC.tab === k}">${n}</button>`).join("")}</div><div id="ucBody">${skelRows(6)}</div></div>`;
+  $("#ucBack").onclick = () => { S.hubGroup = null; go("games-" + SLUG[S.code]); };
+  room.querySelectorAll("[data-uc]").forEach((b) => { b.onclick = () => { UC.tab = b.dataset.uc; Snd.tick(); room.querySelectorAll("[data-uc]").forEach((x) => x.setAttribute("aria-pressed", x === b)); ucPaint(); }; });
+  if (!UC.d) { try { const r = await fetch("ucl.json?t=" + Math.floor(Date.now() / 6e5)); UC.d = r.ok ? await r.json() : null; } catch (e) { UC.d = null; } }
+  ucPaint(); ucScores(); clearInterval(UC.t); UC.t = setInterval(() => { if (!$("#ucBody")) return clearInterval(UC.t); ucScores(); }, 30000);
+}
+async function ucScores() {
+  if (!UC.d) return; const now = Date.now(), near = UC.d.matches.filter((m) => Math.abs(new Date(m.at) - now) < 864e5); if (!near.length) return;
+  const days = [...new Set(near.map((m) => ymd(new Date(m.at))))];
+  for (const day of days) { try { const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=${day}`); if (!r.ok) continue; (await r.json()).events.forEach((e) => { const c = e.competitions[0], h = c.competitors.find((x) => x.homeAway === "home"), a = c.competitors.find((x) => x.homeAway === "away"); UC.live[e.id] = { state: e.status.type.state, clock: c.status.displayClock, hg: +h.score, ag: +a.score }; }); } catch (e) { /* the stored results stay */ } }
+  if ($("#ucBody")) ucPaint();
+}
+function ucRow(m, scorers) {
+  const L = UC.live[m.id], st = L ? L.state : m.state, hg = L && st !== "pre" ? L.hg : m.hg, ag = L && st !== "pre" ? L.ag : m.ag, at = new Date(m.at);
+  const gl = scorers && m.goals && m.goals.length ? `<span class="ucg fine">${[0, 1].map((k) => `<span>${m.goals.filter((g) => g[1] === k).map((g) => `${esc(g[2])} ${g[0]}'${g[3] ? " (pen)" : ""}`).join(", ")}</span>`).join("")}</span>` : "";
+  const right = st === "in" ? `<span class="lsmin"><span class="livedot"></span>${esc(L.clock || "")}</span>` : st === "post" ? `<span class="fine">FT${m.hp != null && m.ap != null ? ` · pens ${m.hp}–${m.ap}` : ""}</span>` : `<span class="fine">${at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>`;
+  return `<div class="lsrow ${st}"><span class="lsl">${ucLogo(m.hl)}${esc(m.h)}</span><b class="lssc num">${st === "pre" ? "–" : `${hg}–${ag}`}</b><span class="lsr">${esc(m.a)}${ucLogo(m.al)}</span>${right}${gl}</div>`;
+}
+function ucPaint() {
+  const el = $("#ucBody"); if (!el) return; const d = UC.d;
+  if (!d || !d.table.length) { el.innerHTML = emptyState("<svg class=ic><use href=#i-calendar></use></svg>", "Nothing to show yet", "The Champions League data could not be loaded. Try again in a moment."); return; }
+  $("#ucSub").textContent = `${d.season}-${String(d.season + 1).slice(2)} · updated ${new Date(d.updated).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · from ESPN`;
+  const live = Object.values(UC.live).filter((x) => x.state === "in").length; $("#ucLive").innerHTML = live ? `<span class="livedot"></span> ${live} live` : "";
+  const group = (ms, sc) => { let last = ""; return ms.map((m) => { const k = ucDay(m.at) + (m.round !== "league-phase" ? " · " + ucRound(m.round) : ""), h = k !== last ? `<div class="fxday">${esc(k)}</div>` : ""; last = k; return h + ucRow(m, sc); }).join(""); };
+  const state = (m) => (UC.live[m.id] ? UC.live[m.id].state : m.state);
+  if (UC.tab === "table") el.innerHTML = `<div class="ucwrap"><table class="uctab"><thead><tr><th></th><th>Club</th><th>P</th><th class="ucx">W</th><th class="ucx">D</th><th class="ucx">L</th><th>GD</th><th>Pts</th></tr></thead><tbody>${d.table.map((t) => `<tr class="${t.r <= 8 ? "z1" : t.r <= 24 ? "z2" : "z3"}"><td class="num">${t.r}</td><td><span class="ucc">${ucLogo(t.logo)}${esc(t.n)}</span></td><td class="num">${t.p}</td><td class="num ucx">${t.w}</td><td class="num ucx">${t.d}</td><td class="num ucx">${t.l}</td><td class="num">${t.gf - t.ga > 0 ? "+" : ""}${t.gf - t.ga}</td><td class="num"><b>${t.pts}</b></td></tr>`).join("")}</tbody></table></div><p class="fine">Places 1 to 8 go straight to the last 16, 9 to 24 to the play-offs, 25 to 36 go out.</p>`;
+  else if (UC.tab === "next") { const ms = d.matches.filter((m) => state(m) !== "post"); el.innerHTML = ms.length ? `<div class="lslist">${group(ms)}</div>` : emptyState("<svg class=ic><use href=#i-calendar></use></svg>", "No matches listed", "The next round appears here once it is drawn and dated."); }
+  else if (UC.tab === "results") { const ms = d.matches.filter((m) => state(m) === "post").reverse(); el.innerHTML = `<div class="lslist">${group(ms, true)}</div>`; }
+  else el.innerHTML = `<div class="lb">${d.top.map((p, i) => `<div class="lbrow"><b class="num">${i + 1}</b><span class="ucc">${ucLogo(p.logo)}${esc(p.n)} <small class="fine">${esc(p.c)}</small></span><span></span><span class="num"><b>${p.g}</b></span></div>`).join("")}</div><p class="fine">Goals in the league phase and later rounds, counted from the match reports. Qualifying is not included.</p>`;
+}
 const lsKey = (n) => String(n || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\b(fc|afc|cf|ac|as|sc|ssc|club|de|the|united|city)\b/g, " ").replace(/[^a-z]/g, "");
 const lsSame = (a, b) => { const x = lsKey(a), y = lsKey(b); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };
 async function liveScores() {
-  const el = $("#lsList"); if (!el) return; const lgs = Live.lg === "all" ? ORDER : [Live.lg];
+  const el = $("#lsList"); if (!el) return; const lgs = Live.lg === "all" ? [...ORDER, "UCL"] : [Live.lg];
   const res = await Promise.all(lgs.map((c) => fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${ESPN_LG[c]}/scoreboard`).then((r) => (r.ok ? r.json() : null)).catch(() => null))); if (!$("#lsList")) return;
   const rows = []; res.forEach((d, k) => (d && d.events || []).forEach((e) => { const c = e.competitions[0], h = c.competitors.find((x) => x.homeAway === "home"), a = c.competitors.find((x) => x.homeAway === "away"), stt = e.status.type; rows.push({ lg: lgs[k], at: new Date(e.date), state: stt.state, detail: stt.shortDetail || stt.description, clock: c.status.displayClock, h: h.team.shortDisplayName || h.team.displayName, a: a.team.shortDisplayName || a.team.displayName, hl: h.team.displayName, al: a.team.displayName, hs: +h.score || 0, as: +a.score || 0, hlogo: h.team.logo, alogo: a.team.logo }); }));
   const today = new Date().toDateString(), show = rows.filter((r) => r.state === "in" || r.at.toDateString() === today).sort((x, y) => (x.state === "in" ? -1 : 0) - (y.state === "in" ? -1 : 0) || x.at - y.at);
-  if (!show.length) { el.innerHTML = `<div class="fine">No matches today in ${Live.lg === "all" ? "the five leagues" : esc(lgOf(Live.lg).name)}.</div>`; return; }
+  if (!show.length) { el.innerHTML = `<div class="fine">No matches today in ${Live.lg === "all" ? "the five leagues or the Champions League" : esc(lgOf(Live.lg).name)}.</div>`; return; }
   el.innerHTML = show.map((r) => { const f = (Live.fx || []).find((x) => lsSame(x.home, r.hl) && lsSame(x.away, r.al)), pick = f && f.my_pick, now = r.hs > r.as ? "H" : r.hs < r.as ? "A" : "D", st = r.state === "in" ? `<span class="lsmin"><span class="livedot"></span>${esc(r.clock || r.detail)}</span>` : r.state === "post" ? `<span class="fine">FT</span>` : `<span class="fine">${r.at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>`;
     return `<div class="lsrow ${r.state}"><span class="lsl">${r.hlogo ? `<img src="${esc(r.hlogo)}" alt="" loading="lazy">` : ""}${esc(r.h)}</span><b class="lssc num">${r.state === "pre" ? "–" : `${r.hs}–${r.as}`}</b><span class="lsr">${esc(r.a)}${r.alogo ? `<img src="${esc(r.alogo)}" alt="" loading="lazy">` : ""}</span>${st}${pick ? `<span class="lspick ${r.state === "pre" ? "" : pick === now ? "ok" : "no"}">Your pick: ${OUTNAME[pick]}${r.state === "in" ? (pick === now ? " ✓ right now" : " ✗ right now") : r.state === "post" ? (pick === now ? " ✓" : " ✗") : ""}</span>` : ""}</div>`; }).join("");
 }
@@ -3382,7 +3433,7 @@ async function submitAuth(mode) {
 
 
 /* ================= Ball knowledge: shared data helpers ================= */
-const QZ = DATA.quiz || { players: [], clubs: {} };
+const QZ = DATA.quiz || { players: [], clubs: {}, alias: {} };
 const LG_OF_COMP = { GB1: "E0", L1: "D1", ES1: "SP1", IT1: "I1", FR1: "F1" };
 const TODAY_MS = Date.now();
 const qnorm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -3391,13 +3442,13 @@ const euro = (v) => (v >= 1e8 ? `€${Math.round(v / 1e6)}m` : v >= 1e6 ? `€${
 const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 const playerPool = (scope, f) => QZ.players.filter((p) => (scope === "ALL" || LG_OF_COMP[p.comp] === scope) && (!f || f(p)));
-const TM_TO_OURS = (() => { const m = {}; Object.entries(QZ.clubs || {}).forEach(([ours, f]) => { m[qnorm(f.tm)] = ours; }); return m; })();
+const TM_TO_OURS = {};
 const oursOf = (tmName) => TM_TO_OURS[qnorm(tmName)] || (QZ.alias && QZ.alias[tmName]) || null;
 const oursSet = (p) => p._o || (p._o = new Set([...p.hist, ...(p.ap || []), p.club].map(oursOf).filter(Boolean)));
 const playedFor = (p, ours) => oursSet(p).has(ours);
 const clubBadgeFor = (tmName, cls = "sm") => { const o = oursOf(tmName); return o && CREST[o] ? badge(o, cls) : ""; };
 const clubList = (scope) => { const out = []; lgs(scope).forEach((lg) => Object.keys(lgOf(lg).tables || {}).forEach((sn) => (lgOf(lg).tables[sn] || []).forEach((r) => { if (!out.some((x) => x.n === r[0])) out.push({ n: r[0], lg }); }))); return out; };
-const surnameCount = (() => { const m = {}; QZ.players.forEach((p) => { const w = qnorm(p.n.split(" ").slice(-1)[0]); m[w] = (m[w] || 0) + 1; }); return m; })();
+const surnameCount = {};
 function suggestions(q, items, key) {
   const n = qnorm(q); if (n.length < 2) return [];
   const hit = items.filter((x) => qnorm(key(x)).includes(n)); hit.sort((a, b) => (qnorm(key(a)).startsWith(n) ? 0 : 1) - (qnorm(key(b)).startsWith(n) ? 0 : 1) || key(a).length - key(b).length);
@@ -3411,8 +3462,8 @@ const TLIM = { easy: 30, medium: 20, hard: 14, elite: 9 };
 try { S.diff = localStorage.getItem("bk_diff"); } catch (e) { /* storage blocked */ }
 if (!DIFFX[S.diff]) S.diff = "medium";
 const fameOf = (p) => Math.max(p.peak || 0, p.val || 0);
-const FAME = (() => { const s = QZ.players.slice().sort((a, b) => fameOf(b) - fameOf(a)), m = new Map(); s.forEach((p, i) => m.set(p.id, i)); return m; })();
-const clubRank = (() => { const s = Object.entries(QZ.clubs).filter(([, f]) => f.value > 0).sort((a, b) => b[1].value - a[1].value), m = {}; s.forEach(([n], i) => { m[n] = i; }); return m; })();
+const FAME = new Map();
+const clubRank = {};
 /* what to ask about: easy is the very famous, elite is the obscure (players ranked below 1,500 by peak value, clubs outside the top 60 by squad value) */
 const playerOK = (p) => { const r = FAME.get(p.id); return S.diff === "easy" ? r < 260 : S.diff === "medium" ? r < 750 : S.diff === "hard" ? r < 1700 : r >= 1300; };
 /* what may appear as an answer or category pool: everything at least as famous as the level, and elite allows anyone */
@@ -3536,7 +3587,16 @@ const QDEF = {
   blur: { name: "Badge blur", unit: "club", rounds: 6, clueS: 3.2, mk: (scope) => { const names = clubList(scope).filter((c) => CREST[c.n] && clubOK(c.n)); return { e: rnd(names.length ? names : clubList(scope).filter((c) => CREST[c.n])) }; }, clues: (r) => BLUR.map((b, i) => ["Blur", i === BLUR.length - 1 ? "Fully sharp" : `Blur ${b}`]), ans: (r) => ({ kind: "club", name: r.e.n }) },
 };
 /* ---- Scramble: a club, player or manager with the letters of every word shuffled ---- */
-const MGRCOUNT = (() => { const m = {}; QZ.players.forEach((p) => (p.mg || []).forEach((x) => { m[x] = (m[x] || 0) + 1; })); return Object.entries(m).filter(([, n]) => n >= 12).sort((a, b) => b[1] - a[1]); })();
+const MGRCOUNT = [];
+/* The quiz lists below are worked out from the players once these are in (straight away in the one-file build, a moment later on the website). */
+function quizLists() {
+  Object.entries(QZ.clubs || {}).forEach(([ours, f]) => { TM_TO_OURS[qnorm(f.tm)] = ours; });
+  { const m = surnameCount; QZ.players.forEach((p) => { const w = qnorm(p.n.split(" ").slice(-1)[0]); m[w] = (m[w] || 0) + 1; }); }
+  { const s = QZ.players.slice().sort((a, b) => fameOf(b) - fameOf(a)), m = FAME; s.forEach((p, i) => m.set(p.id, i)); }
+  { const s = Object.entries(QZ.clubs).filter(([, f]) => f.value > 0).sort((a, b) => b[1].value - a[1].value), m = clubRank; s.forEach(([n], i) => { m[n] = i; }); }
+  { const m = {}; QZ.players.forEach((p) => (p.mg || []).forEach((x) => { m[x] = (m[x] || 0) + 1; })); MGRCOUNT.push(...Object.entries(m).filter(([, n]) => n >= 12).sort((a, b) => b[1] - a[1])); }
+}
+if (QZ.players.length) quizLists();
 const mgrPool = () => MGRCOUNT.slice(0, { easy: 25, medium: 70, hard: 160, elite: 400 }[S.diff] || 70).map(([n]) => n);
 function scrambleWord(w, rng) { const a = [...w]; if (a.length < 3 || new Set(a.map((c) => c.toLowerCase())).size < 2) return w; for (let k = 0; k < 20; k++) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } if (a.join("").toLowerCase() !== w.toLowerCase()) break; } return a.join(""); }
 const scrambleName = (name) => name.split(/\s+/).map((w) => scrambleWord(w.replace(/[^\p{L}'-]/gu, ""), Math.random)).join("   ").toUpperCase();
@@ -4438,7 +4498,7 @@ document.addEventListener("click", (e) => {
   if (b.id === "vtag") { showWhatsNew(); return; }
   if (b.id === "wkPlay") { Snd.tick(); S.hubGroup = "weekly"; S.game = null; go("games-" + SLUG[S.code] + "-weekly"); return; }
   if (b.dataset.wkadj) { const [id, side, d] = b.dataset.wkadj.split("|"); return wkAdj(id, side, +d); }
-  if (b.dataset.wklg) { WK.lg = b.dataset.wklg; document.querySelectorAll("[data-wklg]").forEach((x) => x.setAttribute("aria-pressed", x === b)); return wkPaintList(); }
+  if (b.dataset.wklg) { WK.lg = b.dataset.wklg; document.querySelectorAll("[data-wklg]").forEach((x) => x.setAttribute("aria-pressed", x === b)); wkAhead(); return wkPaintList(); }
   if (b.id === "chNew") { S.chal = { code: newCode() }; Snd.tick(); renderChallenge(); return; }
   if (b.id === "chJoin") { const v = ($("#chCode").value || "").trim().toLowerCase(); if (/^[a-z0-9]{4,10}$/.test(v)) { S.chal = { code: v }; Snd.tick(); renderChallenge(); } return; }
   if (b.dataset.cfix) { const [lg, sn, i] = b.dataset.cfix.split("|"); Snd.tick(); open(lg, sn, +i, "chal", `x_${S.chal.code}_${lg}_${sn}_${i}`); return; }
@@ -4580,5 +4640,5 @@ addEventListener("hashchange", () => pageTo(() => route()));
 
 /*__SHARED__*/
 renderLobby(); paintSound(); recordLogin(); applyLang(curLang()); Board.init(); Account.load(); paintProfileBtn(); if (Account.signedIn) { Account.pull().then(() => ensureNick()); Ranked.refresh(); checkAdmin(); } initStore().then(() => { paintProfileBtn(); paintScore(); });
-try { fetch(ASSET_BASE + "data/photos.json").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.p) { QZ.players.forEach((p) => { const x = j.p[p.id]; if (x) { p.ph = x[0]; p.pq = x[1]; p.pd = x[2]; } }); window.__photosV = j.v; } }).catch(() => {}); } catch (e) { /* offline or blocked */ } route(); setTimeout(finishSplash, 300);
+try { fetch(ASSET_BASE + "data/photos.json").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.p) { LATE_PHOTOS.p = j.p; applyPhotos(); window.__photosV = j.v; } }).catch(() => {}); } catch (e) { /* offline or blocked */ } route(); setTimeout(finishSplash, 300);
 </script>

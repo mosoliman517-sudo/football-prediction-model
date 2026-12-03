@@ -13,6 +13,7 @@ function ggItems() {
   if (!nba) add({ id: "@weekly", name: "Weekly tournament", tag: "Predict the exact score of this week's real Big 5 matches. 3 points for the score, 2 for the winner, 1 for the goals.", modes: "Everyone · this week", group: "weekly" }, "x");
   add({ id: "@ranked", name: "Ranked online", tag: "Real opponents, Elo and a monthly season. Quick match finds someone near your level.", modes: "Online · 1 v 1", group: "ranked" }, "x");
   if (!nba) add({ id: "@live", name: "Live scores", tag: "Today's real matches as they happen, with the model's prediction beside each one.", modes: "Live", group: "live" }, "x");
+  if (!nba) add({ id: "@ucl", name: "Champions League", tag: "The league phase table, every result with its scorers, the next matches with live scores, and the top scorers.", modes: "Live", group: "ucl" }, "x");
   return out.map((g) => {
     const m = (g.modes || "") + " " + (g.name || ""), t = new Set();
     if (g.kind === "quiz") t.add("quiz"); if (g.kind === "predict") t.add("predict");
@@ -25,11 +26,11 @@ function ggItems() {
 function renderGameGrid() {
   const c = S.code || "ALL", clubs = Object.keys(CREST), pick = (k) => [0, 1, 2].map((j) => clubs[hash(`${c}-${k}-${j}`) % clubs.length]);
   const all = ggItems(), q = GG.q.trim().toLowerCase(), list = all.filter((g) => (GG.f === "all" || g.tags.has(GG.f)) && (!q || (g.name + " " + g.tag + " " + (g.modes || "")).toLowerCase().includes(q)));
-  const icon = (g, k) => g.group ? `<span class="rkbig"><svg class=ic><use href=#i-${g.group === "live" ? "live" : "trophy"}></use></svg></span>` : g.faces ? g.faces(pick(k)) : pick(k).map((t) => badge(t, "md")).join("");
+  const icon = (g, k) => g.group ? `<span class="rkbig"><svg class=ic><use href=#i-${g.group === "live" ? "live" : g.group === "ucl" ? "star" : "trophy"}></use></svg></span>` : g.faces ? g.faces(pick(k)) : pick(k).map((t) => badge(t, "md")).join("");
   const chip = (g) => [...g.tags].filter((x) => x !== "all").map((x) => `<span class="ggt t-${x}">${esc((GG_FILTERS.find((f) => f[0] === x) || [, x])[1].replace("Predict real games", "Predict"))}</span>`).join("");
   const card = (g, k) => `<button type="button" class="gcard ggc" ${g.group ? `data-group="${g.group}"` : `data-game="${g.id}"`} style="--d:${Math.min(k, 12) * 40}ms"><div class="gfaces">${icon(g, k)}</div>${typeof favPill === "function" && !g.group ? favPill(g.id) : ""}<div class="gname">${esc(g.name)}</div><div class="ggtags">${chip(g)}</div><div class="gtag">${esc(g.tag || "")}</div>${!g.group && typeof recordLine === "function" ? `<div class="grec num">${esc(recordLine(c, g.id) || "")}</div>` : ""}</button>`;
   const where = typeof lgOf === "function" && c !== "ALL" ? ` · ${esc(lgOf(c).name)}` : "";
-  $("#room").innerHTML = `<div class="gghead"><div><h2 class="sec" style="margin:0">Play</h2><p class="secsub" style="margin:4px 0 0">${all.length} games${where}. Tap one to start; you pick difficulty and solo or two players inside.</p></div><label class="ggsearch"><svg class=ic><use href=#i-search></use></svg><input id="ggQ" type="search" placeholder="Find a game" value="${esc(GG.q)}" aria-label="Find a game" autocomplete="off"></label></div>
+  $("#room").innerHTML = `<div class="gghead"><div><h2 class="sec" style="margin:0">Play</h2><p class="secsub" style="margin:4px 0 0">${all.filter((g) => g.id !== "@ucl").length} games${where}. Tap one to start; you pick difficulty and solo or two players inside.</p></div><label class="ggsearch"><svg class=ic><use href=#i-search></use></svg><input id="ggQ" type="search" placeholder="Find a game" value="${esc(GG.q)}" aria-label="Find a game" autocomplete="off"></label></div>
     <div class="ggfil" role="tablist" aria-label="Filter games">${GG_FILTERS.map(([k, n]) => `<button type="button" class="chip" role="tab" data-ggf="${k}" aria-pressed="${GG.f === k}" aria-selected="${GG.f === k}">${n} <span class="ggn">${k === "all" ? all.length : all.filter((g) => g.tags.has(k)).length}</span></button>`).join("")}</div>
     ${GG.f === "all" && !q && typeof forYouHTML === "function" ? forYouHTML() : ""}
     <div class="hub ggrid">${list.map(card).join("") || `<div class="fine" style="padding:20px">No game matches "${esc(GG.q)}".</div>`}</div>`;

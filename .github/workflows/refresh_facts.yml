@@ -1,23 +1,28 @@
 name: Weekly player facts refresh
 # Downloads the latest Transfermarkt dataset files, re-runs the fact pipeline (current clubs, managers, titles, cups, teammates, finals lineups, Champions League brackets),
 # checks about 110 certain facts (src/46_audit_quiz_data.py, the job stops and commits nothing if one fails) and commits the small JSON results.
-# The raw CSV files are NOT committed. To put the new facts on the live page, rebuild it locally: python3 src/30_build_arena.py --public, then push.
+# The raw CSV files are NOT committed. The football page is rebuilt with the new facts and published.
 on:
   schedule:
     - cron: "0 4 * * 1"
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: football-site
+  cancel-in-progress: false
 jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install pandas numpy
+      - run: pip install -r requirements.txt
       - name: Download the dataset files
         run: |
           B=https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data
@@ -36,9 +41,10 @@ jobs:
           python3 src/50_build_bracket.py
           python3 src/52_build_highlights.py
           python3 src/53_build_real_goals.py
-      - name: Commit the JSON results if they changed
+      - name: Rebuild the football page
         run: |
-          git config user.name "ballknowledge bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add 02_processed_data/quiz_data.json 02_processed_data/match_facts.json 02_processed_data/transfer_fixes.json 02_processed_data/xi.json 02_processed_data/bracket.json 02_processed_data/highlights.json 02_processed_data/real_goals.json
-          git diff --cached --quiet || (git commit -m "Weekly player facts refresh" && git push)
+          git checkout -q -- 01_data_market_value
+          python3 -W ignore src/30_build_arena.py --public
+      - run: python3 src/96_refresh_status.py facts
+      - run: |
+          tools/publish.sh "Weekly player facts refresh" 02_processed_data/quiz_data.json 02_processed_data/match_facts.json 02_processed_data/transfer_fixes.json 02_processed_data/xi.json 02_processed_data/bracket.json 02_processed_data/highlights.json 02_processed_data/real_goals.json docs/football docs/data/status

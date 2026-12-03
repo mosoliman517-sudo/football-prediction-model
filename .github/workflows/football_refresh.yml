@@ -1,0 +1,29 @@
+name: Football model refresh
+# Every day: new results for the five leagues -> the model, tables, title race and the football page. Runs entirely on GitHub; no computer or Claude involved.
+# Stops early when there is nothing new. src/97 refuses bad data. Badges and photos are reused from the published site (src/30, PREV).
+on:
+  schedule:
+    - cron: "20 7 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: football-site
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python3 -W ignore src/91_refresh_model.py --cloud
+      - run: |
+          python3 src/96_refresh_status.py football "results=$(python3 -c "import csv; print(max(r['date'] for r in csv.DictReader(open('02_processed_data/multi_league_matches.csv'))))")"
+      - run: |
+          tools/publish.sh "Football refresh: newest results" 01_data 01_data_leagues 02_processed_data docs/football docs/data/status

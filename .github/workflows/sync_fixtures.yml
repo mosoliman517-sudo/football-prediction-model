@@ -1,6 +1,6 @@
 name: Sync fixtures and results
 # Publishes the upcoming fixtures with the model's forecast (docs/football/weekly.json, used by the weekly tournament) and,
-# when the repository secrets SUPABASE_URL and SUPABASE_SERVICE_KEY are set, also writes them to the database (src/40_sync_fixtures.py).
+# The database copies that file by itself every 30 minutes (online/schema_v17.sql), so no secret is needed here.
 on:
   schedule:
     - cron: "30 6 * * *"
@@ -8,22 +8,21 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: football-site
+  cancel-in-progress: false
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: python3 src/40_sync_fixtures.py
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-      - name: Publish the weekly forecast file
-        run: |
-          git config user.name "ballknowledge bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add docs/football/weekly.json
-          git diff --cached --quiet || (git commit -m "Weekly tournament: model forecasts for upcoming fixtures" && git pull --rebase --autostash && git push)
+      - run: python3 -W ignore src/40_sync_fixtures.py
+      - run: python3 src/96_refresh_status.py fixtures
+      - run: |
+          tools/publish.sh "Weekly tournament: forecasts and results" docs/football/weekly.json docs/data/status

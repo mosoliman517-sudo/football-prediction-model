@@ -1,0 +1,15 @@
+name: Data watchdog
+# Twice a day: checks that the LIVE site's data is fresh (src/100). If a feed is falling behind this job fails, and GitHub emails the owner.
+on:
+  schedule:
+    - cron: "15 10 * * *"
+    - cron: "15 18 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 src/100_watchdog.py

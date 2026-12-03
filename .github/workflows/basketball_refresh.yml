@@ -1,0 +1,37 @@
+name: Basketball refresh
+# Every second day: new NBA box scores (sportsdataverse, from ESPN) -> players, teams, the model and the basketball page. src/99 refuses to publish if data went missing.
+on:
+  schedule:
+    - cron: "40 13 */2 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: basketball-site
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: 01_data_nba
+          key: nba-raw-v1
+      - run: python3 src/98_nba_download.py
+      - run: python3 -W ignore src/61_nba_build_data.py
+      - run: python3 -W ignore src/65_nba_model.py
+      - run: python3 -W ignore src/66_nba_games_data.py
+      - run: python3 src/99_check_nba.py
+      - run: python3 -W ignore src/63_build_nba_arena.py --public
+      - run: |
+          python3 src/96_refresh_status.py basketball "results=$(python3 src/99_check_nba.py | tail -1)"
+      - run: |
+          tools/publish.sh "Basketball refresh: newest games" 02_processed_data/nba_data.json 02_processed_data/nba_model.json 02_processed_data/nba_xi.json 02_processed_data/nba_perf.json docs/basketball docs/data/status

@@ -143,6 +143,17 @@ def webp_uri(path, max_px, head=False):
 
 
 slug = lambda n: re.sub(r"[^a-z0-9]+", "-", n.lower()).strip("-")
+
+
+# The artwork folder (site/logos/) is git-ignored, so it is missing on GitHub's machines. There the public build reuses the badges, logos and
+# photos already published with the site (docs/football/), so a cloud refresh changes the data and nothing else.
+PREV = {}
+if PUBLIC and ARTWORK and not os.path.isdir(LOGO_DIR):
+    _pf = glob.glob("docs/football/data.*.js")
+    assert len(_pf) == 1, f"expected one published data file to reuse artwork from, found {_pf}"
+    _ps = open(_pf[0], encoding="utf-8").read()
+    PREV = json.JSONDecoder().raw_decode(_ps[_ps.index("{"):])[0]
+    print("no local artwork: reusing the published badges, logos and photos")
 race = json.load(open("02_processed_data/title_race.json")) if os.path.exists("02_processed_data/title_race.json") else {}
 summary = json.load(open("02_processed_data/multi_league_summary.json"))
 # match statistics: the model's forecast and the real numbers (shots, on target, corners, fouls, yellows; home then away), joined to each match
@@ -346,15 +357,18 @@ for lg, g in d[d["season"] >= KEEP_FROM].groupby("league"):
     star = dict(zip(("name", "club", "role"), STARS[lg]))
     star["face"] = webp_uri(f"{LOGO_DIR}/players/{lg}.png", 300)
     logo = webp_uri(f"{LOGO_DIR}/{lg}.png", 200)
+    _pl = (PREV.get("leagues") or {}).get(lg) or {}
+    star["face"] = star["face"] or ((_pl.get("star") or {}).get("face") if (_pl.get("star") or {}).get("name") == star["name"] else None)
+    logo = logo or _pl.get("logo")
     clubs = sorted({m[1] for s_ in seasons.values() for m in s_["matches"]} | {m[2] for s_ in seasons.values() for m in s_["matches"]})
     def crest(c):
         u = webp_uri(f"{LOGO_DIR}/clubs/{lg}/{slug(c)}.png", 96)
         if u is None and ARTWORK and lg == "E0" and os.path.exists(f"site/crests/{slug(c)}.svg"):      # the Premier League's own badge files from src/13
             u = "data:image/svg+xml;base64," + base64.b64encode(open(f"site/crests/{slug(c)}.svg", "rb").read()).decode()
         return u
-    crests = {c: u for c in clubs if (u := crest(c))}
+    crests = {c: u for c in clubs if (u := crest(c) or (_pl.get("crests") or {}).get(c))}
     for c in clubs:
-        cc = crest_colours(f"{LOGO_DIR}/clubs/{lg}/{slug(c)}.png") if ARTWORK else None
+        cc = (crest_colours(f"{LOGO_DIR}/clubs/{lg}/{slug(c)}.png") or (PREV.get("colors") or {}).get(c)) if ARTWORK else None
         if cc:
             colours[c] = cc
     print(f"   logo {'yes' if logo else 'no'}, face {'yes' if star['face'] else 'no'}, crests {len(crests)}/{len(clubs)}" + (f"  missing: {[c for c in clubs if c not in crests]}" if len(crests) < len(clubs) else ""))
@@ -385,6 +399,7 @@ for nm in _h.NAMES:
         uri = webp_uri(f"{LOGO_DIR}/players/hero/{_h.norm(nm)}.jpg", 700); photo = bool(uri)
     if uri:
         hero.append({"n": nm, "img": uri, "photo": photo, "card": _cards.get(_h.norm(nm))})
+if PREV: hero = PREV["hero"]
 quiz = json.load(open("02_processed_data/quiz_data.json", encoding="utf-8")) if os.path.exists("02_processed_data/quiz_data.json") else None
 
 
@@ -420,6 +435,7 @@ if PUBLIC:   # a lighter first download (public build only)
     os.makedirs("docs/football/crests", exist_ok=True); _keep = set()
     for _lg in leagues.values():
         for _club, _uri in list((_lg.get("crests") or {}).items()):
+            if isinstance(_uri, str) and _uri.startswith("crests/"): _keep.add(_uri); continue      # reused from the published site
             if isinstance(_uri, str) and _uri.startswith("data:image/"):
                 _raw = base64.b64decode(_uri.split(",", 1)[1]); _fn = f"crests/{_hl.sha1(_raw).hexdigest()[:10]}.{_uri.split(';')[0].split('/')[1].split('+')[0]}"   # image/svg+xml -> .svg, or servers send it as octet-stream and it never renders
                 open("docs/football/" + _fn, "wb").write(_raw); _keep.add(_fn); _lg["crests"][_club] = _fn

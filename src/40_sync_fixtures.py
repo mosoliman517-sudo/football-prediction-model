@@ -105,7 +105,7 @@ def main():
     d = pd.concat(parts, ignore_index=True)
     fixture = d["fixture"].fillna(False).astype(bool).to_numpy()
     if not fixture.any():
-        print("No upcoming fixtures to forecast right now."); results_only(d); return
+        print("No upcoming fixtures to forecast right now."); write_weekly([], d); results_only(d); return
     feats = [c for c in d.columns if c not in wf.COLS and c not in ("League", "Season", "Div", "kick", "fixture")]
     X = d[feats].copy()
     for lg in wf.LEAGUES:
@@ -119,7 +119,7 @@ def main():
         pick = "HDA"[int(np.argmax([ph, pdr, pa]))]; mh, ma = exact_score(float(lh[j]), float(la[j]), pick)
         rows.append({"id": f"{r['League']}-{r['Date']:%Y%m%d}-{slug(r['HomeTeam'])}-{slug(r['AwayTeam'])}", "league": r["League"], "kickoff": r["kick"].isoformat(), "home": r["HomeTeam"], "away": r["AwayTeam"],
                      "p_h": ph, "p_d": pdr, "p_a": pa, "model_pick": pick, "xg_h": round(float(lh[j]), 2), "xg_a": round(float(la[j]), 2), "model_hg": mh, "model_ag": ma})
-    write_weekly(rows)
+    write_weekly(rows, d[~fixture])
     print(f"forecast {len(rows)} fixtures; first rows:"); [print("  ", x["league"], x["home"], "v", x["away"], x["p_h"], x["p_d"], x["p_a"], x["model_pick"]) for x in rows[:6]]
     if DRY or SIM:
         print("dry run: nothing written to the database"); return
@@ -142,6 +142,7 @@ def sb_post(table, rows, prefer):
     if not rows:
         return
     r = requests.post(f"{os.environ['SUPABASE_URL']}/rest/v1/{table}", headers=sb_headers(prefer), json=rows, timeout=60)
+    r.raise_for_status() if r.status_code >= 400 else None      # a rejected write must fail the job, not pass silently
     print(f"wrote {len(rows)} rows to {table}: {r.status_code}" + ("" if r.ok else " " + r.text[:200]))
 
 
@@ -153,7 +154,7 @@ def exact_score(lh, la, pick):
     return int(best[0]), int(best[1])
 
 
-def write_weekly(rows, path="docs/football/weekly.json"):
+def write_weekly(rows, done=None, path="docs/football/weekly.json"):
     """The weekly tournament's model card, published with the site: every forecast is frozen the first time a fixture appears
     (later runs never change it), and fixtures more than two weeks old drop out. Results come from ESPN in the page."""
     import json
@@ -164,6 +165,13 @@ def write_weekly(rows, path="docs/football/weekly.json"):
     now = pd.Timestamp.now(tz="UTC").isoformat(timespec="minutes")
     for x in rows:
         old.setdefault(x["id"], {**x, "made": now})   # when the forecast was made: it only scores if that was before kickoff
+    if done is not None:      # final scores of the fixtures in the file (the database copies forecasts and results from here)
+        played = done[done["FTR"].notna()]
+        for f in old.values():
+            day = pd.Timestamp(f["kickoff"]).tz_convert("Europe/London").normalize().tz_localize(None)
+            m = played[(played["League"] == f["league"]) & (played["HomeTeam"] == f["home"]) & (played["AwayTeam"] == f["away"]) & (played["Date"] >= day - pd.Timedelta(days=1))]   # later is fine: postponed and replayed on another date
+            if len(m) == 1:
+                x = m.iloc[0]; f.update(res=str(x["FTR"]), hg=int(x["FTHG"]), ag=int(x["FTAG"]))
     cut = pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=14)
     keep = sorted((f for f in old.values() if pd.Timestamp(f["kickoff"]) >= cut), key=lambda f: (f["kickoff"], f["home"]))
     json.dump({"updated": pd.Timestamp.now(tz="UTC").isoformat(timespec="minutes"), "fixtures": keep}, open(path, "w", encoding="utf-8"), separators=(",", ":"))

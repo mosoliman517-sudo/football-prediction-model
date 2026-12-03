@@ -1,4 +1,6 @@
 """Checks the freshly downloaded football results before anything is built from them. Exits with an error (so nothing is published) if a file looks wrong."""
+import io
+import subprocess
 import sys
 from datetime import datetime, timedelta
 
@@ -15,7 +17,13 @@ for lg, n in TEAMS.items():
     except FileNotFoundError:
         if t.month != 8: bad.append(f"{lg}: no file for this season")
         continue
+    if not {"Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"} <= set(d.columns):
+        bad.append(f"{lg}: not a results file")
+        continue
     d = d[d["FTR"].notna()]
+    old = subprocess.run(["git", "show", f"HEAD:{f}"], capture_output=True).stdout   # the last published version: results never disappear
+    was = pd.read_csv(io.BytesIO(old), encoding="latin-1", on_bad_lines="skip")["FTR"].notna().sum() if old else 0
+    if len(d) < was: bad.append(f"{lg}: results fell from {was} to {len(d)}")
     if d.empty: continue
     dt = pd.to_datetime(d["Date"], dayfirst=True, format="mixed")
     want = ["H" if h > a else "A" if a > h else "D" for h, a in zip(d["FTHG"], d["FTAG"])]

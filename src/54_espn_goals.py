@@ -24,7 +24,7 @@ today = pd.Timestamp.now().normalize()
 start = pd.Timestamp(today.year if today.month >= 8 else today.year - 1, 8, 1)
 first = pd.Timestamp(2012, 8, 1) if "--history" in sys.argv else start
 need = m[(m["Date"] >= first) & pd.Series([(r.League, r.date[:10], r.HomeTeam, r.AwayTeam) not in have for r in m.itertuples()], index=m.index)]
-days = {(r.League, r.Date) for r in need.itertuples()}
+days = {(r.League, r.Date + pd.Timedelta(days=k)) for r in need.itertuples() for k in (0, 1)}   # ESPN sometimes files a match under the next day
 # a club's name is linked from its own season's matches, so a season being filled in needs a few of its days read
 print(len(need), "matches without a goal list,", len(days), "league days to read")
 got, fails = {}, 0

@@ -2,7 +2,7 @@
 
 Machine-learning forecasts of football results (Home / Draw / Away) for the Premier League, Bundesliga, La Liga, Serie A and Ligue 1, plus a browser site where you try to out-call the model. The site also holds ball-knowledge quizzes, basketball and chess sections that are separate from the football model.
 
-**Live site:** https://moballknowledge.vercel.app (also served from GitHub Pages) · **Status page:** https://moballknowledge.vercel.app/status/
+**Live site:** https://moballknowledge.vercel.app · **Status page:** https://moballknowledge.vercel.app/status/
 
 > The repository is still called `football-prediction-model`; the project was renamed from *Beat the Model* on 16 November 2026. The full dated history, including ideas that failed, is in [`PROJECT_LOG.md`](PROJECT_LOG.md).
 

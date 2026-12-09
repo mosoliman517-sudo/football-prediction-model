@@ -492,6 +492,8 @@ Online chess rooms now keep two seats: a third person with the code is told the 
 
 **2026-12-09 — audit, tests and a short README.** Checked the repository against GitHub (local copy was 20 cloud commits behind; all scheduled jobs of the last days green). Re-checked every quoted number against the files and re-ran the five-league walk-forward: results agree with the committed ones to within 0.1 accuracy points. The headline for 2017-18 to 2025-26 is pooled 52.5% (own models 52.4%), bookmakers 53.7%, always Home 43.5% over 16,111 matches (the old 52.6% was a slightly earlier run). Added `tests/test_model_integrity.py` (no look-ahead, unplayed fixtures, valid probabilities), `requirements-train.txt` (xgboost, lightgbm, catboost, matplotlib were imported but not listed), and `--autostash` in `src/91` so a local refresh is not blocked by uncommitted files. `README.md` is now a short overview; this log holds the full history. The 57.1% "Current Best Result" further down is marked as superseded.
 
+**2026-12-09 (later) — removed `docs/CNAME`.** It named `www.ballknowledge.io`, a domain the owner does not own (registered by someone else on 2026-12-08), so the GitHub Pages address redirected visitors to a third party's server. The site itself is served from https://moballknowledge.vercel.app.
+
 ### What is in the box
 
 - **Models:** a Premier League blend (random forest plus Poisson goal model) with Elo, form, expected goals, squad value and managers (50.8% on 760 held-out matches, 52.6% with the market's odds added), and a five-league pooled model on results-only features (52.6% over 16,111 walk-forward matches).

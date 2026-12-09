@@ -70,7 +70,7 @@ if CLOUD:
 run("git", "add", "-A", "01_data", "01_data_leagues", "02_processed_data", "docs/football")
 if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode:
     run("git", "commit", "-q", "-m", f"Model refresh {date.today():%Y-%m-%d}: results to {new:%Y-%m-%d}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
-    run("git", "pull", "-q", "--rebase")
+    run("git", "pull", "-q", "--rebase", "--autostash")   # the cloud jobs push to main too, and a dirty working tree must not block this
     run("git", "push", "-q")
     print(f"Refreshed and pushed: results now run to {new:%Y-%m-%d}.")
 else:

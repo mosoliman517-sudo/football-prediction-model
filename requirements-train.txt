@@ -1,0 +1,7 @@
+# Extra packages for the classifier comparison and training scripts (src/03, src/04, src/26-28), not needed by the cloud refresh.
+# Install on top of requirements.txt:  pip install -r requirements.txt -r requirements-train.txt
+xgboost
+lightgbm
+catboost
+matplotlib
+joblib

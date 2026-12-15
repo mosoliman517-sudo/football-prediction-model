@@ -46,7 +46,7 @@ GitHub Actions re-run this pipeline automatically; see [`AUTOMATION.md`](AUTOMAT
 | Per-match forecasts, including the live 2026-27 season | 45,687 rows, no duplicate matches | `02_processed_data/multi_league_matches.csv` |
 | Premier League production table | 4,560 matches (2014-15 to 2025-26) with 44 feature columns; 245 empty cells, all from the first matches of a team's history; filled with 0 for training | `02_processed_data/E0_model.csv` |
 
-Other inputs for the Premier League model: Understat expected goals and Transfermarkt squad values (a snapshot taken on 1 August of each season, so nothing from later in the season leaks in). The quizzes use Transfermarkt's open dataset (CC0) and Wikidata; badges and photos belong to their owners and are credited on the site.
+Other inputs for the Premier League model: Understat expected goals, used only through an Elo-style rating built from each past match's expected-goals margin (`EloXGDifference`; the rolling xG averages are computed but dropped before training), and Transfermarkt squad values (a snapshot taken on 1 August of each season, so nothing from later in the season leaks in). The quizzes use Transfermarkt's open dataset (CC0) and Wikidata; badges and photos belong to their owners and are credited on the site.
 
 **Limitations:** the four non-English leagues have no xG, squad-value or manager inputs; football-data.co.uk's closing odds are missing for some early seasons (1,731 of 45,031 matches have none, so market comparisons use the 43,300 that do).
 
@@ -88,7 +88,13 @@ Over all 25 seasons (45,031 matches): pooled 52.0%, own 51.8%, bookmakers 53.0% 
 
 **How to read these:** the model is about 1.2 points of accuracy behind the bookmakers' closing odds in every league and about 9 points ahead of always picking Home. Football is noisy: single-season accuracy swings by several points for every method including the bookmakers, so one season, or the 760-match set, is a weak yardstick. Out-of-sample accuracy is not "real-world" accuracy for bets: closing odds are not available to a user before the market has moved, and no claim is made about profit.
 
-**Leakage checks:** features use only earlier matches (tested, see below); odds columns are not model inputs; test seasons are never used for training, selection or tuning; squad values are 1 August snapshots. An earlier headline of 57.1% (28 August) was caused by betting-market columns among the features; it was found and removed, and is no longer quoted.
+**Leakage checks (re-audited 15 December 2026).**
+- *Verified by a test:* every rolling or walk-forward feature used by the Premier League model only sees earlier matches (form, win rate, goals, shots, head-to-head, rest days, half-time patterns, table position, classic Elo and the xG rating). `tests/test_feature_leakage.py` scrambles one match's result and checks that no feature of that match or any earlier one moves.
+- *Verified by reading the code:* squad values are 1 August snapshots; recent placement uses only completed earlier seasons; the European-midweek flag uses earlier dates only; manager experience uses earlier matches only; no betting-odds column is among the 44 model features (the market-informed hybrid uses odds, is labelled as such and is not the default); the live and grid feature files have the same columns, missing-value patterns and scales as the training table; displayed forecasts sum to 1, the pick is always the most likely outcome, and the predicted score always agrees with the pick.
+- *Verified for later tuning:* the blend profiles (`src/10`), the spread calibration (`src/15`), the ensemble members and the later feature tests (`src/14`, `27`, `28`, which state this rule in their headers) were chosen on out-of-fold training seasons only; the held-out matches were used once, for reporting.
+- *Not fully clean, so do not claim it:* **the 760 held-out Premier League matches (2024-25 and 2025-26) were not untouched during early development.** In the early phase, before the out-of-fold rule was adopted, features and settings were kept or dropped by watching accuracy on those same matches (see the tables headed "Current best" and "New best" in `PROJECT_LOG.md`). The choice of a random forest plus Poisson goal model also came from that phase. A few later ideas (older seasons, a draw model, Dixon-Coles) were scored on the held-out set too, but all were rejected, so none changed the model. So the 50.8% blend figure is probably a little optimistic. The five-league walk-forward numbers are less exposed, but their features were also designed while the Premier League held-out seasons were visible.
+- Not checked: the Elo "dual-track" format in `features/elo.py` (not in use; `ELO_FORMAT` is "classic"), and `features/candidates.py` (research only).
+- An earlier headline of 57.1% (28 August) was caused by betting-market columns among the features; it was found and removed, and is no longer quoted.
 
 ## Predictions
 
@@ -121,7 +127,7 @@ Output to read: `02_processed_data/multi_league_summary.json` (accuracy and log 
 
 ## Tests
 
-The Python tests check that features never look ahead (changing future results leaves earlier features unchanged), that an unplayed fixture changes nothing, and that published forecasts are valid, normalised probabilities with no duplicate matches. The `.js` files in `tests/` are scripts for the chess page, run by pasting them into the browser console; they are unrelated to the football model.
+The Python tests check that features never look ahead (`tests/test_feature_leakage.py` scrambles one match and confirms no feature of that match or any earlier one moves, for ten feature groups), that an unplayed fixture changes nothing, and that published forecasts are valid, normalised probabilities with no duplicate matches. The `.js` files in `tests/` are scripts for the chess page, run by pasting them into the browser console; they are unrelated to the football model.
 
 ```bash
 python3 -m unittest discover -s tests -p "test_*.py" -v

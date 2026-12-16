@@ -1,17 +1,9 @@
 # Things only you can do (16 December 2026)
 
-## 1. Run three SQL files (about 5 minutes)
+## 1. Run three SQL files: done (16 December)
 
-In Supabase, open the project, then **SQL editor**, **New query**, paste the whole file, **Run**. Each is safe to run twice.
-
-| Project | File | What it does |
-|---|---|---|
-| Ultimate Ball (`qzskqkfidobxbxqlgexh`) | `ultimateball/db/005_season_limits.sql` | Limits how many ranked points one account can claim |
-| Ultimate Ball | `ultimateball/db/006_item_stats.sql` | Counts answers per question, so difficulty follows real results |
-| ballknowledge (`lkawhxogqplrvwwyvuvt`) | `football-prediction-model/online/schema_v20.sql` | The same counting for football and basketball |
-
-Check: play one solo round, then run `select * from item_stats;` (for basketball `select * from nba.item_stats;`). A row should appear.
-A question's level changes only after 30 answers.
+`005_season_limits.sql` and `006_item_stats.sql` (Ultimate Ball) and `schema_v20.sql` (ballknowledge) were run and answer from outside. Nothing to do.
+To see counting at work, play one solo round, then run `select * from item_stats;` (basketball: `select * from nba.item_stats;`). A level changes only after 30 answers.
 
 ## 2. Test on two real phones (about 10 minutes)
 

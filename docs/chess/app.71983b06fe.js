@@ -2409,8 +2409,8 @@ function cpMatchTile(m, label, win) {
 const CP_EVENTS = {
   open: [
     { v: "tc", name: "Total Chess Tour Pilot", where: "Budapest", when: "10–20 Nov 2026", badge: ["done", "Finished"], faces: ["firouzja", "giri", "caruana"], win: "firouzja" },
-    { v: "wcc", name: "World Championship", where: "Geneva", when: "24 Nov – 11 Dec 2026", badge: Date.now() < Date.UTC(2026, 10, 24) ? ["soon", "Starts 24 Nov"] : Date.now() < Date.UTC(2026, 11, 12) ? ["soon", "On now"] : ["done", "Finished"], faces: ["gukesh", "sindarov"], vs: true },
-    { v: "cho", name: "Reigning champions", where: "Classical, rapid, blitz, freestyle", when: "As of Nov 2026", badge: ["info", "Titles"], faces: ["gukesh", "carlsen", "firouzja"] },
+    { v: "wcc", name: "World Championship", where: "Geneva", when: "24 Nov – 10 Dec 2026", badge: ["done", "Sindarov won"], faces: ["sindarov", "gukesh"], win: "sindarov" },
+    { v: "cho", name: "Reigning champions", where: "Classical, rapid, blitz, freestyle", when: "As of Dec 2026", badge: ["info", "Titles"], faces: ["sindarov", "carlsen", "firouzja"] },
   ],
   women: [
     { v: "wwc", name: "Women's World Championship", where: "Host to be announced", when: "Dates not confirmed", badge: ["soon", "Upcoming"], faces: ["ju", "vaishali"], vs: true },
@@ -2431,7 +2431,7 @@ function champPage(v) {
   else if (CH.v.startsWith("ev:")) app.innerHTML = cpBack() + evPage(CH.v.slice(3));
   else if (CH.v === "wcc") { wccHub(app); }
   else if (CH.v === "wwc") app.innerHTML = cpBack() + cpVs("ju", "vaishali", "Women's World Championship", [["flag", "Host to be announced"], ["clock", "Dates not confirmed"], ["swords", "12 games"], ["trophy", "Vaishali won the Candidates, 8.5/14"]], `Sources disagree on the dates and FIDE lists them as to be announced, so there are no games to show yet. ${chLink("https://www.fide.com/vaishali-conquers-womens-candidates-to-set-up-world-title-showdown-against-ju-wenjun/", "FIDE")} · ${chLink("https://en.wikipedia.org/wiki/Women%27s_World_Chess_Championship_2026", "Wikipedia")}`, ["Champion", "Challenger"]);
-  else if (CH.v === "cho") app.innerHTML = cpBack() + cpChamps("Open champions", [["gukesh", ["Classical"], "Defends against Sindarov from 24 November"], ["carlsen", ["Rapid", "Blitz", "Freestyle"], "2025 World Rapid and Blitz; first FIDE Freestyle title, Feb 2026"], ["firouzja", ["Total Chess pilot"], "Won the Budapest pilot on Armageddon, Nov 2026"]], `The World Rapid and Blitz are in December, so those can change. Sources: ${chLink("https://en.chessbase.com/post/world-rapid-blitz-2025-5", "ChessBase")}, ${chLink("https://en.chessbase.com/post/freestyle-chess-wc-2026-3", "ChessBase on Freestyle")}, ${chLink("https://www.chess.com/news/view/geneva-gukesh-sindarov-2026-fide-world-championship", "chess.com")}, ${chLink("https://en.wikipedia.org/wiki/Total_Chess_World_Championship_2026", "Wikipedia")}.`);
+  else if (CH.v === "cho") app.innerHTML = cpBack() + cpChamps("Open champions", [["sindarov", ["Classical"], "Beat Gukesh 7½–5½ in Geneva, December 2026"], ["carlsen", ["Rapid", "Blitz", "Freestyle"], "2025 World Rapid and Blitz; first FIDE Freestyle title, Feb 2026"], ["firouzja", ["Total Chess pilot"], "Won the Budapest pilot on Armageddon, Nov 2026"]], `The World Rapid and Blitz are in December, so those can change. Sources: ${chLink("https://en.chessbase.com/post/world-rapid-blitz-2025-5", "ChessBase")}, ${chLink("https://en.chessbase.com/post/freestyle-chess-wc-2026-3", "ChessBase on Freestyle")}, ${chLink("https://www.chess.com/news/view/geneva-gukesh-sindarov-2026-fide-world-championship", "chess.com")}, ${chLink("https://en.wikipedia.org/wiki/Total_Chess_World_Championship_2026", "Wikipedia")}.`);
   else if (CH.v === "chw") app.innerHTML = cpBack() + cpChamps("Women's champions", [["ju", ["Classical"], "Challenger: Vaishali Rameshbabu, dates not confirmed"], ["gory", ["Rapid"], "Won the 2025 Women's World Rapid"], ["bibi", ["Blitz"], "Won the 2025 Women's World Blitz, her third"]], `The World Rapid and Blitz are in December, so those can change. Sources: ${chLink("https://en.chessbase.com/post/world-rapid-blitz-2025-5", "ChessBase")}, ${chLink("https://www.fide.com/vaishali-conquers-womens-candidates-to-set-up-world-title-showdown-against-ju-wenjun/", "FIDE")}.`);
   scrollTo({ top: 0, behavior: "instant" });
 }
@@ -3558,7 +3558,8 @@ function whInfo() {
   const first = rounds.find((x) => x.white), w1 = first ? (first.i % 2 === 1 ? first.white : first.white === "g" ? "s" : "g") : "";   /* who had White in game 1 */
   rounds.forEach((x) => { if (!x.white && w1) x.white = x.i % 2 === 1 ? w1 : w1 === "g" ? "s" : "g"; });
   const pts = { g: 0, s: 0 }; rounds.forEach((x) => { if (x.res && x.white) { const b = x.white === "g" ? "s" : "g"; if (x.res === "1/2-1/2") { pts.g += 0.5; pts.s += 0.5; } else if (x.res === "1-0") pts[x.white] += 1; else if (x.res === "0-1") pts[b] += 1; } });
-  return { rounds, pts, played: rounds.filter((x) => x.res).length };
+  const champ = pts.g >= 7.5 ? "g" : pts.s >= 7.5 ? "s" : "";   /* first to 7½ takes the title; game 14 is then not played */
+  return { rounds, pts, champ, played: rounds.filter((x) => x.res).length };
 }
 const whRes = (r) => (r === "1/2-1/2" ? "½–½" : r);
 const whName = (k) => (k === "g" ? "Gukesh" : k === "s" ? "Sindarov" : "TBC");
@@ -3580,7 +3581,9 @@ function whHero(info) {
   const seg = info.rounds.length ? info.rounds : Array.from({ length: 14 }, (_, i) => ({ i: i + 1, r: { id: "", name: "Game " + (i + 1) } }));
   const strip = seg.map((x) => { const g = x.white === "g", cl = x.res ? (x.res === "1/2-1/2" ? "d" : (x.res === "1-0") === g ? "wg" : "ws") : x.live ? "live" : x.r.id && nextI === x.i - 1 ? "next" : ""; return `<button type="button" class="whseg ${cl}" ${x.done || x.live ? `data-whround="${x.r.id}"` : "disabled"} title="${esc(x.r.name)}${x.res ? ": " + whRes(x.res) : x.live ? ": live" : ""}"><small>${x.i}</small></button>`; }).join("");
   let status;
-  if (live) { const L = live.G, n = L ? L.mv.length : 0, last = L && L.mv[n - 1], cp = last ? liCp(last.ev) : null; status = `<div class="whlive"><span class="lvbadge on">● LIVE</span><b>Game ${live.i}</b><span>${n ? `move ${Math.ceil(n / 2)}` : "about to begin"}</span>${cp != null ? `<span class="num whev ${cp >= 0 ? "w" : "b"}">${cp > 0 ? "+" : ""}${(cp / 100).toFixed(1)}</span>` : ""}<button class="btn" type="button" data-whround="${live.r.id}">Watch now</button></div>`; }
+  const half = (n) => (n % 1 ? `${Math.floor(n) || ""}½` : `${n}`);
+  if (info.champ) status = `<div class="whlive"><b>${whName(info.champ)} is World Champion, ${half(Math.max(info.pts.g, info.pts.s))}–${half(Math.min(info.pts.g, info.pts.s))}</b></div>`;
+  else if (live) { const L = live.G, n = L ? L.mv.length : 0, last = L && L.mv[n - 1], cp = last ? liCp(last.ev) : null; status = `<div class="whlive"><span class="lvbadge on">● LIVE</span><b>Game ${live.i}</b><span>${n ? `move ${Math.ceil(n / 2)}` : "about to begin"}</span>${cp != null ? `<span class="num whev ${cp >= 0 ? "w" : "b"}">${cp > 0 ? "+" : ""}${(cp / 100).toFixed(1)}</span>` : ""}<button class="btn" type="button" data-whround="${live.r.id}">Watch now</button></div>`; }
   else if (info.played >= 14 || (!next && info.played)) status = `<div class="whlive"><b>The match is over</b></div>`;
   else if (next) { const prev = nextI ? rs[nextI - 1].startsAt : next.startsAt - 864e5, frac = (now - prev) / (next.startsAt - prev); status = `<div class="whcd">${whRing(frac, 118, `<b class="num" data-cd="${next.startsAt}">--:--:--</b><small>to go</small>`)}<div><b>${esc(next.name)}</b><span>${whWhen(next.startsAt)}</span><small class="fine">${info.played ? `After ${info.played} game${info.played > 1 ? "s" : ""}: ${info.pts.g} – ${info.pts.s}` : "The match begins"}</small></div></div>`; }
   else status = "";
@@ -3588,7 +3591,7 @@ function whHero(info) {
   return `<section class="whhero" aria-label="World Championship match">
     <i class="whcity" aria-hidden="true"></i><div class="whbg" aria-hidden="true"><i class="p p1">♔</i><i class="p p2">♞</i><i class="p p3">♛</i><i class="p p4">♝</i><i class="p p5">♜</i><i class="p p6">♟</i></div>
     <p class="whkick">FIDE · Geneva · 24 Nov – 11 Dec 2026</p><h2 class="whtitle">World Chess Championship</h2>
-    <div class="whface-off">${face(gk, "g", "Defending champion")}<div class="whmid">${sc}<small class="whfirst">first to 7½</small></div>${face(sn, "s", "Challenger")}</div>
+    <div class="whface-off">${face(gk, "g", info.champ ? (info.champ === "g" ? "World Champion" : "Former champion") : "Defending champion")}<div class="whmid">${sc}<small class="whfirst">first to 7½</small></div>${face(sn, "s", info.champ ? (info.champ === "s" ? "World Champion" : "Challenger") : "Challenger")}</div>
     <div class="whstrip" role="group" aria-label="The 14 games">${strip}</div><div class="whstat">${status}</div>
     <div class="whticker" aria-hidden="true"><div><span>14 classical games</span><span>120 min + 30 min after move 40, +30 s a move from move 41</span><span>First to 7½ points</span><span>Level at 7–7: rapid, blitz, then Armageddon</span><span>Live from Lichess every 15 seconds</span><span>14 classical games</span><span>120 min + 30 min after move 40, +30 s a move from move 41</span><span>First to 7½ points</span><span>Level at 7–7: rapid, blitz, then Armageddon</span><span>Live from Lichess every 15 seconds</span></div></div>
   <p class="whcred">Photos via Wikimedia Commons: Gukesh by Frans Peeters (CC BY-SA 2.0), Sindarov by Stefan64 (CC BY-SA 3.0), Lake Geneva by karlheinz klingbeil (CC BY 4.0).</p></section>`;
@@ -3751,10 +3754,11 @@ setTimeout(() => {
 /* the championship on the chess home screen: a banner above everything, live score and countdown */
 function whBannerHTML() {
   const info = whInfo(), gk = cpP(CP_ID.gukesh), sn = cpP(CP_ID.sindarov), live = info.rounds.find((x) => x.live), rs = WH.d ? WH.d.rounds : [], next = rs.find((r) => !r.finished && !r.ongoing && r.startsAt > Date.now());
-  const line = live ? `<span class="lvbadge on">● LIVE</span> Game ${live.i} is on now` : next ? `${esc(next.name)} · ${whWhen(next.startsAt)} · <b class="num" data-cd="${next.startsAt}"></b>` : info.played >= 14 ? "The match is over" : "24 Nov – 11 Dec · Geneva";
-  return `<button type="button" class="whbanner" data-whhome aria-label="Open the World Championship"><i class="whbn-bg" aria-hidden="true"></i><span class="whbn-k">${ic("crown")} World Chess Championship · live</span>
+  const line = live ? `<span class="lvbadge on">● LIVE</span> Game ${live.i} is on now` : next ? `${esc(next.name)} · ${whWhen(next.startsAt)} · <b class="num" data-cd="${next.startsAt}"></b>` : info.played >= 14 || info.champ ? "" : Date.now() >= Date.UTC(2026, 11, 12) ? "The match is over" : "24 Nov – 11 Dec · Geneva";
+  const over = info.champ || Date.now() >= Date.UTC(2026, 11, 12), title = info.champ ? `${whName(info.champ)} is World Champion` : over ? "The match is over" : "";
+  return `<button type="button" class="whbanner" data-whhome aria-label="Open the World Championship"><i class="whbn-bg" aria-hidden="true"></i><span class="whbn-k">${ic("crown")} World Chess Championship${over ? " · final" : " · live"}</span>
     <span class="whbn-row"><span class="whbn-p">${cpFace(gk)}<b>Gukesh</b></span><span class="whbn-s num">${info.played || live ? `${info.pts.g}<i>:</i>${info.pts.s}` : "VS"}</span><span class="whbn-p">${cpFace(sn)}<b>Sindarov</b></span></span>
-    <span class="whbn-l">${line}</span><span class="whbn-go">Open the match: live board, analysis, schedule, openings →</span></button>`;
+    <span class="whbn-l">${title || line}</span><span class="whbn-go">${over ? "Replay the match: every game, analysis, openings →" : "Open the match: live board, analysis, schedule, openings →"}</span></button>`;
 }
 function whBanner() {
   const app = document.getElementById("app"); if (!app || document.getElementById("whBannerBox") || !document.querySelector(".hero2")) return;

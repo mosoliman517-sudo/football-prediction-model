@@ -24,13 +24,13 @@ Put one phone on Wi-Fi and the other on mobile data.
 
 Note anything that looks wrong and send it, with a screenshot if you can.
 
-## 3. Decide: one login for both sites?
+## 3. One login for both sites? Decided: keep separate (16 December)
 
 Today each site has its own Supabase project, so an account on one does not exist on the other.
 
 | Option | What it takes | Trade-off |
 |---|---|---|
-| **Keep separate (recommended for now)** | Nothing | Two sign-ups. No risk to existing accounts |
+| **Keep separate (chosen)** | Nothing | Two sign-ups. No risk to existing accounts |
 | Move Ultimate Ball onto the ballknowledge project | New schema, move accounts and progress, people reset passwords | One login. Real risk of losing progress if done badly |
 | Link accounts by email later | A small "connect my other account" step | One profile page across both, both databases stay |
 

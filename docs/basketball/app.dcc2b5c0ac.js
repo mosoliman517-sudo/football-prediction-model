@@ -5443,7 +5443,7 @@ BOARD_GAMES.push(["nbrank", "Rank the five", "best score (of 500)"], ["nbtime", 
   renderHome = function () { homePrev(); nbToday(); nbTilt(); };
 }
 async function nbToday() {
-  let box = $("#homeToday"); if (!box) { const d = $("#doors"); if (!d) return; d.insertAdjacentHTML("beforebegin", '<div id="homeToday" class="htoday"></div>'); box = $("#homeToday"); }
+  let box = $("#homeToday"); if (!box) { const d = $("#doors"); if (!d) return; d.insertAdjacentHTML("afterend", '<div id="homeToday" class="htoday"></div>'); box = $("#homeToday"); }
   const all = [...GAMES, ...QUIZ_GAMES].filter((g) => GAME_IDS.includes(g.id)); if (!all.length) return;
   const g = all[hash("gotd-" + todayKey()) % all.length], teams = Object.keys(CREST), faces = [0, 1, 2].map((j) => badge(teams[hash(todayKey() + j) % teams.length], "md")).join("");
   box.innerHTML = `<button type="button" class="htcard htgotd" data-nbgame="${esc(g.id)}"><span class="htlabel"><svg class=ic><use href=#i-star></use></svg> Game of the day</span><div class="gfaces">${faces}</div><b class="htname">${esc(g.name)}</b><span class="fine">${esc(g.tag || "")}</span><span class="htfoot"><span class="dgo">Play now</span><span class="fine num" id="htNew"></span></span></button>

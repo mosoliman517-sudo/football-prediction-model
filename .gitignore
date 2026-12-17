@@ -28,7 +28,6 @@ site/_*.html
 .claude/
 
 # Daily Fantasy API snapshots (our own injury/team-news history; see src/22_snapshot_fpl.py)
-01_data_snapshots/
 01_data_old/
 
 # Rebuildable cache of out-of-fold odds (src/oof_blend.py)

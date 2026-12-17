@@ -1,0 +1,24 @@
+name: Fantasy injury snapshot
+# One compact snapshot a day of the Fantasy Premier League public API (who is injured or doubtful, and why).
+# Nobody archives this, so a missed day is lost. It used to depend on the Claude app being open.
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/fpl_snapshot.yml"]
+permissions:
+  contents: write
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - run: python3 src/22_snapshot_fpl.py
+      - run: tools/publish.sh "Fantasy injury snapshot" 01_data_snapshots

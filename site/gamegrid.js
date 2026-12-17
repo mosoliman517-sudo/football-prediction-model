@@ -23,17 +23,25 @@ function ggItems() {
     return { ...g, tags: t };
   });
 }
+const GG_SECTIONS = [["quiz", "Ball knowledge", "Guess players, clubs and careers.", "#7c5cff"], ["predict", "Beat the model", "Call real matches and see who does better.", "#1fa463"], ["daily", "Daily", "New every day, the same for everyone.", "#f2c14e"], ["people", "With people", "A friend, ranked online and live.", "#ff8a3d"]];
+const ggIn = (g, k) => (k === "people" ? g.tags.has("friend") || g.tags.has("online") : g.tags.has(k));
+/* The front of the Play page: four big sections instead of every game at once. Search still looks through everything. */
+function ggSections(all, art) {
+  const nba = typeof DATA !== "undefined" && DATA.sport === "nba";
+  return `<div class="ggsecs">${GG_SECTIONS.map(([k, name, line, tint], i) => { if (nba) line = line.replace("clubs", "teams").replace("matches", "games"); const list = all.filter((g) => ggIn(g, k)); if (!list.length) return ""; const face = list.find((g) => !g.group) || list[0];
+    return `<button type="button" class="ggsec" data-ggf="${k}" style="--tint:${tint};--d:${i * 70}ms"><div class="gfaces">${art(face, i)}</div><div class="ggsn">${name}</div><div class="ggsl">${line}</div><div class="ggsm">${list.slice(0, 3).map((g) => esc(g.name)).join(" · ")}${list.length > 3 ? ` · +${list.length - 3} more` : ""}</div></button>`; }).join("")}</div>`;
+}
 function renderGameGrid() {
   const c = S.code || "ALL", clubs = Object.keys(CREST), pick = (k) => [0, 1, 2].map((j) => clubs[hash(`${c}-${k}-${j}`) % clubs.length]);
-  const all = ggItems(), q = GG.q.trim().toLowerCase(), list = all.filter((g) => (GG.f === "all" || g.tags.has(GG.f)) && (!q || (g.name + " " + g.tag + " " + (g.modes || "")).toLowerCase().includes(q)));
+  const all = ggItems(), q = GG.q.trim().toLowerCase(), list = all.filter((g) => (GG.f === "all" || ggIn(g, GG.f)) && (!q || (g.name + " " + g.tag + " " + (g.modes || "")).toLowerCase().includes(q)));
   const icon = (g, k) => g.group ? `<span class="rkbig"><svg class=ic><use href=#i-${g.group === "live" ? "live" : g.group === "ucl" ? "star" : "trophy"}></use></svg></span>` : g.faces ? g.faces(pick(k)) : pick(k).map((t) => badge(t, "md")).join("");
   const chip = (g) => [...g.tags].filter((x) => x !== "all").map((x) => `<span class="ggt t-${x}">${esc((GG_FILTERS.find((f) => f[0] === x) || [, x])[1].replace("Predict real games", "Predict"))}</span>`).join("");
   const card = (g, k) => `<button type="button" class="gcard ggc" ${g.group ? `data-group="${g.group}"` : `data-game="${g.id}"`} style="--d:${Math.min(k, 12) * 40}ms"><div class="gfaces">${icon(g, k)}</div>${typeof favPill === "function" && !g.group ? favPill(g.id) : ""}<div class="gname">${esc(g.name)}</div><div class="ggtags">${chip(g)}</div><div class="gtag">${esc(g.tag || "")}</div>${!g.group && typeof recordLine === "function" ? `<div class="grec num">${esc(recordLine(c, g.id) || "")}</div>` : ""}</button>`;
   const where = typeof lgOf === "function" && c !== "ALL" ? ` · ${esc(lgOf(c).name)}` : "";
-  $("#room").innerHTML = `<div class="gghead"><div><h2 class="sec" style="margin:0">Play</h2><p class="secsub" style="margin:4px 0 0">${all.filter((g) => g.id !== "@ucl").length} games${where}. Tap one to start; you pick difficulty and solo or two players inside.</p></div><label class="ggsearch"><svg class=ic><use href=#i-search></use></svg><input id="ggQ" type="search" placeholder="Find a game" value="${esc(GG.q)}" aria-label="Find a game" autocomplete="off"></label></div>
-    <div class="ggfil" role="tablist" aria-label="Filter games">${GG_FILTERS.map(([k, n]) => `<button type="button" class="chip" role="tab" data-ggf="${k}" aria-pressed="${GG.f === k}" aria-selected="${GG.f === k}">${n} <span class="ggn">${k === "all" ? all.length : all.filter((g) => g.tags.has(k)).length}</span></button>`).join("")}</div>
+  $("#room").innerHTML = `<div class="gghead"><div><h2 class="sec" style="margin:0">Play</h2><p class="secsub" style="margin:4px 0 0">${GG.f === "all" && !q ? `Pick what you feel like${where}.` : `Tap a game to start${where}. You pick difficulty and players inside.`}</p></div><label class="ggsearch"><svg class=ic><use href=#i-search></use></svg><input id="ggQ" type="search" placeholder="Find a game" value="${esc(GG.q)}" aria-label="Find a game" autocomplete="off"></label></div>
+    ${GG.f === "all" && !q ? "" : `<div class="ggfil"><button type="button" class="chip" data-ggf="all">← All sections</button>${GG_SECTIONS.map(([k, n]) => `<button type="button" class="chip" data-ggf="${k}" aria-pressed="${GG.f === k}">${n}</button>`).join("")}</div>`}
     ${GG.f === "all" && !q && typeof forYouHTML === "function" ? forYouHTML() : ""}
-    <div class="hub ggrid">${list.map(card).join("") || `<div class="fine" style="padding:20px">No game matches "${esc(GG.q)}".</div>`}</div>`;
+    ${GG.f === "all" && !q ? ggSections(all, icon) : `<div class="hub ggrid">${list.map(card).join("") || `<div class="fine" style="padding:20px">No game matches "${esc(GG.q)}".</div>`}</div>`}`;
   const inp = document.getElementById("ggQ"); if (inp && GG.focus) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); GG.focus = false; }
 }
 setTimeout(() => {
@@ -43,6 +51,7 @@ setTimeout(() => {
 }, 0);
 document.addEventListener("click", (e) => { const g = e.target.closest && e.target.closest("[data-game],[data-group]"); if (g) GG.fromGrid = !!g.closest(".ggrid") || (GG.fromGrid && !!g.dataset.game); }, true);
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-ggf]"); if (!b) return; e.stopPropagation(); GG.f = b.dataset.ggf; try { Snd.tick(); } catch (x) { /* quiet */ } renderGameGrid(); }, true);
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest('[data-door="games"]')) { GG.f = "all"; GG.q = ""; } }, true);
 document.addEventListener("input", (e) => { if (e.target.id !== "ggQ") return; GG.q = e.target.value; GG.focus = true; renderGameGrid(); });
 (() => { const s = document.createElement("style"); s.textContent = `
 .gghead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.ggsearch{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);min-width:min(260px,100%)}
@@ -50,7 +59,10 @@ document.addEventListener("input", (e) => { if (e.target.id !== "ggQ") return; G
 .ggfil{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.ggfil .ggn{font:700 11px var(--mono);opacity:.65;margin-left:2px}
 .ggtags{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px}.ggt{font:700 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .ggt.t-quiz{background:color-mix(in srgb,#7c5cff 22%,transparent)}.ggt.t-predict{background:color-mix(in srgb,#1fa463 24%,transparent)}.ggt.t-daily{background:color-mix(in srgb,#f2c14e 30%,transparent)}.ggt.t-friend{background:color-mix(in srgb,#ff8a3d 26%,transparent)}.ggt.t-online{background:color-mix(in srgb,#38bdf8 26%,transparent)}
-.ggrid .ggc{animation:fadein .35s both;animation-delay:var(--d)}`; document.head.appendChild(s); })();
+.ggrid .ggc{animation:fadein .35s both;animation-delay:var(--d)}
+.ggsecs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ggsec{font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:18px;min-height:190px;border-radius:24px;border:1px solid var(--line);background:radial-gradient(130% 90% at 0% 0%,color-mix(in srgb,var(--tint) 34%,transparent),transparent 65%),var(--surface);animation:fadein .4s both;animation-delay:var(--d);transition:transform .2s,box-shadow .3s,border-color .2s}
+.ggsec:hover{transform:translateY(-4px);border-color:var(--tint);box-shadow:0 22px 40px -24px var(--tint)}.ggsec .ggsn{font:800 clamp(20px,4.6vw,30px)/1.05 var(--display,inherit)}.ggsec .ggsl{font-size:14px;opacity:.85}.ggsec .ggsm{font-size:12px;opacity:.6;margin-top:auto}.ggsec .gfaces{min-height:44px}
+@media (max-width:420px){.ggsec{padding:13px;min-height:170px}.ggsec .gfaces .badge{width:34px;height:34px}}`; document.head.appendChild(s); })();
 /* On game pages the league header shrinks to a slim bar (league name, small emblem, the league chips), so the games sit near the
    top instead of under a page-sized banner. Model pages keep the big header. */
 (() => {

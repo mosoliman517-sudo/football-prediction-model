@@ -413,6 +413,8 @@ h2.sec { font-size: 26px; font-weight: 800; margin: 4px 0 2px; }
 .clues { display: grid; gap: 8px; margin: 12px 0; }
 .clue { display: flex; gap: 14px; align-items: baseline; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface2); }
 .clue .label { min-width: 96px; } .clue.off { opacity: .45; } .clue.off b { letter-spacing: .3em; }
+.clueslock { padding: 10px 14px; border-radius: 14px; border: 1px dashed var(--line); display: grid; gap: 8px; opacity: .8; } .lockchips { display: flex; flex-wrap: wrap; gap: 6px; } .lockchips i { font-style: normal; font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--surface2); color: var(--muted); }
+@media (max-width: 520px) { .clue { flex-direction: column; gap: 2px; align-items: flex-start; } .clue .label { min-width: 0; font-size: 11px; } }
 .clue.new { animation: pop .4s cubic-bezier(.2, .9, .3, 1.2); border-color: var(--accent); }
 .buzzers { display: flex; gap: 12px; margin-top: 12px; } .buzz { flex: 1; padding: 22px 12px; border-radius: 22px; border: 0; font: 800 22px var(--display); cursor: pointer; color: #fff; display: flex; flex-direction: column; gap: 2px; align-items: center; transition: transform .1s ease; }
 .buzz small { font: 600 12px var(--sans, system-ui); opacity: .85; } .buzz:active:not([disabled]) { transform: scale(.96); } .buzz[disabled] { opacity: .4; cursor: default; }
@@ -826,7 +828,7 @@ html.fl-ok body::after, html.fl-no body::after { content: ""; position: fixed; i
 .finav .av{width:56px;height:56px}.finp small{opacity:.8;font-weight:700}.finnum{font:800 38px/1 var(--display,inherit)}.finnum.land{animation:finLand .35s ease-out}@keyframes finLand{50%{transform:scale(1.18);color:var(--accent,#f2c14e)}}
 .fintiles{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:6px 0}.fintile{padding:8px 14px;border-radius:12px;background:color-mix(in srgb,var(--ink,#fff) 6%,transparent);animation:finIn .4s var(--d) both;display:flex;flex-direction:column}.fintile b{font-size:20px}.fintile small{opacity:.75;font-size:12px}
 .finsk{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:12px auto 4px;max-width:460px;animation:finIn .5s .9s both}.finskface{width:62px;height:62px;flex:none;animation:skbob 2.6s ease-in-out infinite}.finskface svg{width:100%;height:100%}.finskbub{text-align:left;padding:8px 12px;border-radius:14px 14px 14px 4px;background:var(--surface,rgba(0,0,0,.3));border:1px solid var(--line);font-size:13.5px;line-height:1.4}.finskbub b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent,#f2c14e)}
-.finbtns{justify-content:center;margin-top:12px;flex-wrap:wrap;gap:8px}.finbeat{margin-top:10px}
+.finbtns{justify-content:center;margin-top:12px;flex-wrap:wrap;gap:8px}.finbtns .btn{flex:1 1 140px;max-width:260px}.finbtns .btn:first-child{flex-basis:100%;max-width:none}.finbeat{margin-top:10px}
 .qmbtn{position:relative;overflow:visible}.qmpulse{position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 0 var(--accent,#f2c14e);animation:qmPulse 1.8s ease-out infinite;pointer-events:none}@keyframes qmPulse{to{box-shadow:0 0 0 14px transparent}}
 .qmclock{font:800 34px/1 var(--display,inherit);margin:8px 0 2px;letter-spacing:.04em}.qmbar{width:min(260px,70vw);height:6px;border-radius:4px;background:color-mix(in srgb,var(--ink,#fff) 12%,transparent);margin:8px auto;overflow:hidden}.qmbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--rc,#f2c14e),var(--accent,#f2c14e));transition:width .3s}
 .qmorbit{position:absolute;inset:0;animation:qmSpin 18s linear infinite;pointer-events:none}.qmo{position:absolute;left:50%;top:50%;transform:rotate(var(--a)) translateY(-112px) rotate(calc(-1 * var(--a)));margin:-14px 0 0 -14px;animation:qmIn .5s cubic-bezier(.2,1.5,.4,1) both}.qmo .av{width:28px;height:28px;box-shadow:0 0 0 2px var(--rc,#f2c14e)}@keyframes qmSpin{to{transform:rotate(360deg)}}@keyframes qmIn{from{opacity:0}}
@@ -979,7 +981,7 @@ function paintSplashArt() {
     <div id="reactBar" class="reactbar" hidden aria-label="Send a reaction"><button type="button" data-react="👏" aria-label="Clap">👏</button><button type="button" data-react="😂" aria-label="Laugh">😂</button><button type="button" data-react="😬" aria-label="Oops">😬</button><button type="button" data-react="🔥" aria-label="Fire">🔥</button><button type="button" data-react="GG" aria-label="Good game">GG</button><span class="rbsep"></span><button type="button" class="rbsk" data-sk="cheer" aria-label="Your sidekick cheers">📣 Cheer</button><button type="button" class="rbsk" data-sk="tease" aria-label="Your sidekick teases">😏 Tease</button><button type="button" class="rbsk" data-sk="gg" aria-label="Your sidekick says good game">🤝 GG</button></div>
   </section>
 
-  <div class="foot"><span class="num" id="buildStamp">Build 17 Dec 2026 17:38 UTC · public · results through 2026-12-14</span>
+  <div class="foot"><span class="num" id="buildStamp">Build 17 Dec 2026 20:39 UTC · public · results through 2026-12-14</span>
     <span>Predictions come from a model that only ever saw earlier seasons (walk-forward), so every match you play was unseen. Bookmaker comparison uses average closing odds with the margin removed.</span>
     <span>League logos, club badges and player photographs are the property of their respective owners and appear here only to identify the leagues, clubs and players. This is an independent, non-commercial student project, not affiliated with or endorsed by any league, club or player. If you are a rights holder and would like something removed, please open an issue on the project's GitHub page and it will be taken down promptly. Artwork via TheSportsDB; the Paris SG, Monaco, Montpellier and Saint-Etienne badges via football-data.org; the Nott'm Forest badge from the Premier League. Results and odds come from football-data.co.uk. Solo answers may be counted per question (nothing about you) to set difficulty.</span>
   </div>
@@ -987,7 +989,7 @@ function paintSplashArt() {
 
 <script>
 (function () {
-  var files = ["data.7adeda3d37.js", "app.00ce2aa5bb.js"], size = 1752292, bar = document.querySelector("#splash .sp-bar i, #csBar"), done = false, got = 0;
+  var files = ["data.7adeda3d37.js", "app.1cfdb102ea.js"], size = 1752564, bar = document.querySelector("#splash .sp-bar i, #csBar"), done = false, got = 0;
   if (bar) { bar.style.animation = "none"; bar.style.width = "3%"; bar.style.transition = "width .3s ease"; }
   function show() { if (bar) bar.style.width = (3 + 94 * Math.min(1, got / size)).toFixed(1) + "%"; }
   function run(codes) { if (done) return; done = true; codes.forEach(function (code) { var s = document.createElement("script"); s.text = code; document.body.appendChild(s); }); if (bar) bar.style.width = "100%"; }

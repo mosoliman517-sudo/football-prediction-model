@@ -1840,5 +1840,11 @@
   "club_id": null,
   "since": "2026-09-04",
   "was": "Al-Qadsiah Saudi Football Club"
+ },
+ "Richarlison": {
+  "club": "Trabzonspor",
+  "club_id": null,
+  "since": "2027-01-01",
+  "was": "Tottenham Hotspur"
  }
 }
